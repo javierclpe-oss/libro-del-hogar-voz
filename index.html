@@ -95,6 +95,7 @@
       box-shadow: 0 6px 16px rgba(20, 50, 74, 0.22);
       transition: transform 0.1s, background 0.2s;
       margin-bottom: 10px;
+      touch-action: manipulation;
     }
     .voice-hero:active { transform: scale(0.98); }
     .voice-hero.listening { background: var(--red); animation: pulse 1.3s infinite; }
@@ -272,7 +273,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v2.1</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v2.2</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -350,7 +351,7 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v21";
+  const STORAGE_KEY = "libro_hogar_movil_v22";
   let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
@@ -366,6 +367,7 @@
   let manualTimer = null;
   let speakFallbackTimer = null;
   let confirmTimeout = null;
+  let arranqueWatchdog = null;
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
@@ -582,14 +584,31 @@
     }
     recognition.lang = "es-ES";
     recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.continuous = true;
 
     fase = "DICTANDO";
     textoAcumulado = "";
     mostrarBotonesConfirmacion(false);
     document.getElementById("campoTexto").value = "";
-    setBotonVoz("listening", "🔴 ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
-    setEstado("Escuchando tu voz...");
+    setBotonVoz("listening", "🔴 INICIANDO MICRÓFONO…", "Espera un instante...");
+    setEstado("Conectando con el micrófono...");
+
+    let audioActivo = false;
+    clearTimeout(arranqueWatchdog);
+    arranqueWatchdog = setTimeout(() => {
+      if (fase === "DICTANDO" && !audioActivo) {
+        try { recognition.abort(); } catch (e) {}
+        resetBoton();
+        setEstado("⚠️ Safari no abrió el micrófono (comprueba que no haya otra app usando el micro o cierra Safari por completo y vuelve a abrirlo).");
+      }
+    }, 3000);
+
+    recognition.onaudiostart = () => {
+      audioActivo = true;
+      clearTimeout(arranqueWatchdog);
+      setBotonVoz("listening", "🔴 ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
+      setEstado("Micrófono activo. Habla ahora...");
+    };
 
     let corteForzado = false;
     const finalizarDictado = () => {
@@ -610,6 +629,8 @@
     };
 
     recognition.onresult = (event) => {
+      audioActivo = true;
+      clearTimeout(arranqueWatchdog);
       let textoActual = "";
       for (let i = 0; i < event.results.length; i++) {
         textoActual += event.results[i][0].transcript + " ";
@@ -622,20 +643,22 @@
     };
 
     recognition.onerror = (e) => {
+      clearTimeout(arranqueWatchdog);
       clearTimeout(silenceTimer);
       if (textoAcumulado && fase === "DICTANDO") {
         procesarYConfirmar(textoAcumulado);
         return;
       }
       resetBoton();
-      setEstado("Aviso micrófono: " + e.error + ". Pulsa de nuevo para intentar.");
+      setEstado("Error micrófono iOS: " + e.error);
     };
 
     recognition.onend = () => {
+      clearTimeout(arranqueWatchdog);
       clearTimeout(silenceTimer);
       if (fase !== "DICTANDO" || corteForzado) return;
       if (!textoAcumulado) {
-        setEstado("No se captó texto. Pulsa para hablar.");
+        setEstado("El micrófono se cerró sin oír voz. Pulsa de nuevo.");
         resetBoton();
         return;
       }
@@ -645,6 +668,7 @@
     try {
       recognition.start();
     } catch (err) {
+      clearTimeout(arranqueWatchdog);
       resetBoton();
       setEstado("No se pudo iniciar micrófono: " + err.message);
     }
@@ -818,6 +842,7 @@
   }
 
   function detenerTodo() {
+    clearTimeout(arranqueWatchdog);
     clearTimeout(silenceTimer);
     clearTimeout(speakFallbackTimer);
     clearTimeout(confirmTimeout);
