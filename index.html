@@ -175,8 +175,9 @@
       color: var(--navy);
       margin: 8px 0 14px;
       background: #E0F2FE;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
+      border: 1px solid #BAE6FD;
     }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -271,7 +272,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.9</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v2.1</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -279,7 +280,7 @@
     <span id="pcStatusText">Sin vincular con el PC</span>
   </div>
 
-  <button class="voice-hero" id="btnVoz" onclick="iniciarFlujoVoz()">
+  <button class="voice-hero" id="btnVoz">
     <span id="btnVozTitulo">🎙️ PULSAR Y HABLAR</span>
     <small id="btnVozSub">Di ej: «Frutería 18 euros con 30» o «Nota revisar luz»</small>
   </button>
@@ -290,7 +291,7 @@
   </div>
 
   <div class="section-title">Anotar un gasto o ingreso</div>
-  <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes con símbolo €..."></textarea>
+  <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes con símbolo €..." oninput="alEscribirManual()"></textarea>
 
   <div class="date-row">
     <span><strong>Fecha:</strong> <span id="fechaTexto"></span></span>
@@ -349,7 +350,7 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v19";
+  const STORAGE_KEY = "libro_hogar_movil_v21";
   let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
@@ -362,12 +363,15 @@
   let fechaSeleccionada = new Date().toISOString().slice(0, 10);
   let recognition = null;
   let silenceTimer = null;
+  let manualTimer = null;
   let speakFallbackTimer = null;
   let confirmTimeout = null;
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
   let audioCtx = null;
+
+  document.getElementById("btnVoz").addEventListener("click", iniciarFlujoVoz);
 
   function guardarStorage() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
@@ -477,6 +481,31 @@
     return t;
   }
 
+  function alEscribirManual() {
+    if (fase !== "IDLE") return;
+    const campo = document.getElementById("campoTexto");
+    const formateado = formatearVisualConEuro(campo.value);
+    if (formateado !== campo.value) campo.value = formateado;
+
+    clearTimeout(manualTimer);
+    if (!campo.value.trim()) {
+      mostrarBotonesConfirmacion(false);
+      borradorActual = null;
+      return;
+    }
+    manualTimer = setTimeout(() => {
+      if (fase === "IDLE" && campo.value.trim()) {
+        borradorActual = analizarDictado(campo.value.trim());
+        mostrarBotonesConfirmacion(true);
+        if (borradorActual.clase === "NOTA") {
+          setEstado(`Nota lista: "${borradorActual.texto}" — Pulsa SÍ o NO`);
+        } else {
+          setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Pulsa SÍ o NO`);
+        }
+      }
+    }, 1100);
+  }
+
   function analizarDictado(textoRaw) {
     const limpio = textoRaw.trim();
     const lower = limpio.toLowerCase();
@@ -527,19 +556,17 @@
   }
 
   function iniciarFlujoVoz() {
-    setEstado("Iniciando micrófono...");
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setEstado("⚠️ Tu navegador no soporta voz directa. En iPhone abre en Safari.");
-      return;
-    }
-
     if (fase !== "IDLE") {
       detenerTodo();
       return;
     }
 
-    emitirTono(520, 90);
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setEstado("⚠️ Este navegador no soporta voz directa.");
+      return;
+    }
+
     empezarEscuchaDictado();
   }
 
@@ -550,7 +577,7 @@
     try {
       recognition = new SpeechRec();
     } catch (err) {
-      setEstado("Error al crear reconocimiento: " + err.message);
+      setEstado("Error al crear micrófono: " + err.message);
       return;
     }
     recognition.lang = "es-ES";
@@ -600,8 +627,8 @@
         procesarYConfirmar(textoAcumulado);
         return;
       }
-      setEstado("Aviso micrófono: " + e.error + " (revisa Dictado en Ajustes de iOS)");
       resetBoton();
+      setEstado("Aviso micrófono: " + e.error + ". Pulsa de nuevo para intentar.");
     };
 
     recognition.onend = () => {
@@ -618,8 +645,8 @@
     try {
       recognition.start();
     } catch (err) {
-      setEstado("No se pudo iniciar micrófono: " + err.message);
       resetBoton();
+      setEstado("No se pudo iniciar micrófono: " + err.message);
     }
   }
 
@@ -749,7 +776,8 @@
     clearTimeout(speakFallbackTimer);
     if (recognition) { try { recognition.abort(); } catch (e) {} }
     mostrarBotonesConfirmacion(false);
-    emitirTono(340, 140);
+    document.getElementById("campoTexto").value = "";
+    borradorActual = null;
     setTimeout(() => empezarEscuchaDictado(), 220);
   }
 
