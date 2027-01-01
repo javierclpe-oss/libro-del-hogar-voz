@@ -6,6 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
+  <link rel="icon" type="image/png" href="icono.png" />
+  <link rel="apple-touch-icon" href="icono.png" />
   <title>Libro del Hogar</title>
   <style>
     :root {
@@ -268,7 +270,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.4</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.5</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -346,7 +348,7 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v14";
+  const STORAGE_KEY = "libro_hogar_movil_v15";
   let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
@@ -614,7 +616,6 @@
     recognition.start();
   }
 
-  // --- REPRODUCCIÓN DE VOZ EN ESPAÑOL VIA STREAM TTS (ELUDE EL BLOQUEO DE SPEECHSYNTHESIS EN IOS) ---
   function reproducirVozNatural(frase, alTerminar) {
     let terminado = false;
     const finalizar = () => {
@@ -632,7 +633,6 @@
       const audio = new Audio(urlTTS);
       audio.onended = finalizar;
       audio.onerror = () => {
-        // Respaldo con speechSynthesis si no hubiera red
         if ("speechSynthesis" in window) {
           try {
             window.speechSynthesis.cancel();
@@ -672,7 +672,6 @@
     mostrarBotonesConfirmacion(true);
     setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Escucha y responde SÍ o NO");
 
-    // Esperar 400ms a que Safari cierre el micrófono antes de reproducir el audio
     setTimeout(() => {
       if (fase !== "HABLANDO") return;
       reproducirVozNatural(frasePregunta, () => {
