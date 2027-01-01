@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
-  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>Libro del Hogar</title>
   <style>
     :root {
@@ -94,51 +94,33 @@
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(20, 50, 74, 0.22);
       transition: transform 0.1s, background 0.2s;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
     .voice-hero:active { transform: scale(0.98); }
     .voice-hero.listening { background: var(--red); animation: pulse 1.3s infinite; }
+    .voice-hero.speaking { background: var(--blue); }
     .voice-hero.confirming { background: var(--amber); }
-    .voice-hero small { font-size: 13px; font-weight: 400; opacity: 0.92; }
+    .voice-hero small { font-size: 13px; font-weight: 400; opacity: 0.9; }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
       70% { box-shadow: 0 0 0 14px rgba(185, 28, 28, 0); }
       100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
     }
 
-    .quick-confirm {
-      display: none;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .quick-confirm button {
-      flex: 1;
-      padding: 16px;
-      border: none;
-      border-radius: 12px;
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff;
-      cursor: pointer;
-    }
-    .btn-yes { background: var(--green); }
-    .btn-no { background: var(--red); }
-
     .section-title {
       font-size: 18px;
       font-weight: 700;
       color: var(--navy);
-      margin: 10px 0 8px;
+      margin: 12px 0 8px;
     }
     .box {
       width: 100%;
-      min-height: 88px;
+      min-height: 92px;
       background: var(--card);
       border: 1.5px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 17px;
       font-family: inherit;
       color: var(--text);
       resize: none;
@@ -169,14 +151,10 @@
       margin: 6px 0;
     }
     .state-line {
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 600;
       color: var(--navy);
       margin: 8px 0 14px;
-      background: #E0F2FE;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #BAE6FD;
     }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -271,7 +249,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v3.0</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.0</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -281,16 +259,11 @@
 
   <button class="voice-hero" id="btnVoz" onclick="iniciarFlujoVoz()">
     <span id="btnVozTitulo">🎙️ PULSAR Y HABLAR</span>
-    <small id="btnVozSub">Di ej: «Frutería 18 euros con 30» o «Nota revisar luz»</small>
+    <small id="btnVozSub">Di ej: «Frutería 18 euros» o «Nota revisar recibo luz»</small>
   </button>
 
-  <div class="quick-confirm" id="barraConfirmacion">
-    <button class="btn-yes" onclick="confirmarGuardado()">✓ SÍ, GUARDAR</button>
-    <button class="btn-no" onclick="repetirPorBoton()">✕ NO, REPETIR</button>
-  </div>
-
   <div class="section-title">Anotar un gasto o ingreso</div>
-  <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes con símbolo €..." oninput="alEscribirManual()"></textarea>
+  <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes..."></textarea>
 
   <div class="date-row">
     <span><strong>Fecha:</strong> <span id="fechaTexto"></span></span>
@@ -299,14 +272,14 @@
   </div>
 
   <p class="hint">
-    Pulsa el botón superior y habla. Al callarte 1,5 segundos, se detendrá solo para confirmar con <strong>«sí»</strong> o <strong>«no»</strong>.
+    Pulsa el botón superior y habla. Después la aplicación leerá lo entendido y esperará tu respuesta hablada: <strong>«sí»</strong> o <strong>«no»</strong>.
   </p>
   <div class="state-line" id="estadoLinea">Preparado para anotar.</div>
 
   <hr />
 
   <div class="section-title">Nota independiente</div>
-  <textarea id="campoNota" class="box" style="min-height:68px;font-size:16px;font-weight:400" placeholder="También puedes escribir aquí una nota rápida..." onchange="guardarNotaManual()"></textarea>
+  <textarea id="campoNota" class="box" style="min-height:72px" placeholder="También puedes escribir o dictar aquí una nota rápida..." onchange="guardarNotaManual()"></textarea>
   <p class="hint">La nota se guarda automáticamente en este teléfono.</p>
 
   <hr />
@@ -336,9 +309,9 @@
 
       <label>Pausa de silencio para cortar (segundos)</label>
       <select id="cfgSilencio">
-        <option value="1200">1,2 segundos (muy rápido)</option>
-        <option value="1500" selected>1,5 segundos (recomendado)</option>
-        <option value="2400">2,4 segundos (pausado)</option>
+        <option value="1800">1,8 segundos (rápido)</option>
+        <option value="2300" selected>2,3 segundos (recomendado)</option>
+        <option value="3200">3,2 segundos (pausado)</option>
       </select>
 
       <div class="modal-actions">
@@ -349,31 +322,25 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v30";
-  let estado = {
+  const STORAGE_KEY = "libro_hogar_movil_v1";
+  let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
     url_pc: "",
-    silencio_ms: 1500,
+    silencio_ms: 2300,
     apuntes: [],
     notas: []
   };
-  try {
-    const guardado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (guardado) estado = guardado;
-  } catch (e) {}
 
   let fechaSeleccionada = new Date().toISOString().slice(0, 10);
   let recognition = null;
   let silenceTimer = null;
-  let manualTimer = null;
-  let confirmTimeout = null;
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
 
   function guardarStorage() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (e) {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
     actualizarUI();
   }
 
@@ -403,7 +370,7 @@
     estado.apuntes.forEach((a, idx) => {
       const div = document.createElement("div");
       div.className = "item-card";
-      div.innerHTML = `<span><strong>${a.tipo}:</strong> ${a.concepto} · <strong>${(a.importe_centimos/100).toFixed(2).replace(".", ",")} €</strong> <small>(${formatearFechaES(a.fecha_gasto)})</small></span>
+      div.innerHTML = `<span><strong>${a.tipo}:</strong> ${a.concepto} · <strong>${(a.importe_centimos/100).toFixed(2)} €</strong> <small>(${formatearFechaES(a.fecha_gasto)})</small></span>
                        <button class="item-del" onclick="borrarApunte(${idx})">✕</button>`;
       cont.appendChild(div);
     });
@@ -418,7 +385,10 @@
 
   function cambiarFechaManual() {
     const val = document.getElementById("inputFecha").value;
-    if (val) { fechaSeleccionada = val; actualizarUI(); }
+    if (val) {
+      fechaSeleccionada = val;
+      actualizarUI();
+    }
   }
 
   function borrarApunte(i) { estado.apuntes.splice(i, 1); guardarStorage(); }
@@ -428,7 +398,7 @@
     const txt = document.getElementById("campoNota").value.trim();
     if (!txt) return;
     estado.notas.push({
-      nota_id: String(Date.now()),
+      nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
       dispositivo_id: estado.dispositivo_id,
       texto: txt,
       fecha_recepcion: new Date().toISOString()
@@ -449,53 +419,13 @@
     document.getElementById("btnVozSub").textContent = sub;
   }
 
-  function mostrarBotonesConfirmacion(ver) {
-    document.getElementById("barraConfirmacion").style.display = ver ? "flex" : "none";
-  }
-
-  function formatearVisualConEuro(texto) {
-    let t = texto;
-    t = t.replace(/(\d+)\s*(?:euros?|€)?\s*con\s*(\d{1,2})/gi, (_, ent, dec) => `${ent},${dec.padEnd(2, "0")} €`);
-    t = t.replace(/(\d+)[.,](\d{1,2})\s*(?:euros?|€)/gi, (_, ent, dec) => `${ent},${dec.padEnd(2, "0")} €`);
-    t = t.replace(/(\d+)\s*euros?/gi, "$1 €");
-    return t;
-  }
-
-  function alEscribirManual() {
-    if (fase !== "IDLE") return;
-    const campo = document.getElementById("campoTexto");
-    const formateado = formatearVisualConEuro(campo.value);
-    if (formateado !== campo.value) campo.value = formateado;
-
-    clearTimeout(manualTimer);
-    if (!campo.value.trim()) {
-      mostrarBotonesConfirmacion(false);
-      borradorActual = null;
-      return;
-    }
-    manualTimer = setTimeout(() => {
-      if (fase === "IDLE" && campo.value.trim()) {
-        borradorActual = analizarDictado(campo.value.trim());
-        mostrarBotonesConfirmacion(true);
-        if (borradorActual.clase === "NOTA") {
-          setEstado(`Nota lista: "${borradorActual.texto}" — Pulsa SÍ o NO`);
-        } else {
-          setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Pulsa SÍ o NO`);
-        }
-      }
-    }, 1000);
-  }
-
   function analizarDictado(textoRaw) {
     const limpio = textoRaw.trim();
     const lower = limpio.toLowerCase();
     const esNotaExplicita = /^nota[\s:,-]/i.test(limpio);
 
-    let textoNum = lower
-      .replace(/(\d+)\s*(?:euros?|€)?\s*con\s*(\d{1,2})/g, "$1.$2")
-      .replace(/(\d+),(\d{1,2})/g, "$1.$2");
-
-    const matchImporte = textoNum.match(/(\d+(?:\.\d{1,2})?)/);
+    let textoNum = lower.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2");
+    const matchImporte = textoNum.match(/(\d+(?:[.,]\d{1,2})?)/);
 
     if (esNotaExplicita || !matchImporte) {
       const textoNota = limpio.replace(/^nota[\s:,-]*/i, "").trim();
@@ -505,43 +435,44 @@
       };
     }
 
-    const importeFloat = parseFloat(matchImporte[1]);
+    const importeFloat = parseFloat(matchImporte[1].replace(",", "."));
     const centimos = Math.round(importeFloat * 100);
     const esIngreso = /(ingreso|devoluci[oó]n|n[oó]mina|pensi[oó]n|sueldo|cobro)/i.test(lower);
     const tipo = esIngreso ? "INGRESO" : "GASTO";
 
     let concepto = limpio
-      .replace(/(\d+)\s*(?:euros?|€)?\s*con\s*(\d{1,2})/gi, "")
+      .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, "")
       .replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)?/gi, "")
-      .replace(/(gasto|ingreso|de|en|por|euros?|con)/gi, " ")
+      .replace(/(gasto|ingreso|de|en|por)/gi, " ")
       .replace(/\s+/g, " ")
       .trim();
 
     if (!concepto) concepto = esIngreso ? "INGRESO VARIOS" : "GASTO VARIOS";
     concepto = concepto.charAt(0).toUpperCase() + concepto.slice(1);
 
-    const eurosFmt = (centimos / 100).toFixed(2).replace(".", ",");
-
     return {
       clase: "APUNTE",
       tipo,
       concepto,
       importe_centimos: centimos,
-      importe_euros: eurosFmt
+      importe_euros: (centimos / 100).toFixed(2).replace(".", ",")
     };
   }
 
   function iniciarFlujoVoz() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Este navegador no soporta dictado directo. En iPhone usa Safari y en Android usa Chrome.");
+      return;
+    }
+
     if (fase !== "IDLE") {
       detenerTodo();
       return;
     }
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setEstado("Usa el micrófono del teclado tocando el recuadro blanco.");
-      document.getElementById("campoTexto").focus();
-      return;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
     }
 
     empezarEscuchaDictado();
@@ -549,8 +480,6 @@
 
   function empezarEscuchaDictado() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (recognition) { try { recognition.abort(); } catch (e) {} }
-
     recognition = new SpeechRec();
     recognition.lang = "es-ES";
     recognition.interimResults = true;
@@ -558,158 +487,140 @@
 
     fase = "DICTANDO";
     textoAcumulado = "";
-    mostrarBotonesConfirmacion(false);
     document.getElementById("campoTexto").value = "";
     setBotonVoz("listening", "🔴 ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
     setEstado("Escuchando tu voz...");
 
-    let corteForzado = false;
-    const finalizarDictado = () => {
-      if (corteForzado || fase !== "DICTANDO") return;
-      corteForzado = true;
-      clearTimeout(silenceTimer);
-      try { recognition.stop(); } catch (e) {}
-      setTimeout(() => {
-        if (fase === "DICTANDO") {
-          if (!textoAcumulado) {
-            setEstado("No se captó texto. Pulsa para hablar.");
-            resetBoton();
-          } else {
-            prepararConfirmacion(textoAcumulado);
-          }
-        }
-      }, 200);
-    };
-
     recognition.onresult = (event) => {
-      let textoActual = "";
+      let interim = "";
+      let finalStr = "";
       for (let i = 0; i < event.results.length; i++) {
-        textoActual += event.results[i][0].transcript + " ";
+        if (event.results[i].isFinal) {
+          finalStr += event.results[i][0].transcript + " ";
+        } else {
+          interim += event.results[i][0].transcript;
+        }
       }
-      textoAcumulado = textoActual.trim();
-      document.getElementById("campoTexto").value = formatearVisualConEuro(textoAcumulado);
+      textoAcumulado = (finalStr + interim).trim();
+      document.getElementById("campoTexto").value = textoAcumulado;
 
       clearTimeout(silenceTimer);
-      silenceTimer = setTimeout(finalizarDictado, estado.silencio_ms);
+      silenceTimer = setTimeout(() => {
+        if (fase === "DICTANDO") {
+          recognition.stop();
+        }
+      }, estado.silencio_ms);
     };
 
     recognition.onerror = (e) => {
       clearTimeout(silenceTimer);
-      if (textoAcumulado && fase === "DICTANDO") {
-        prepararConfirmacion(textoAcumulado);
-        return;
+      if (e.error === "no-speech") {
+        setEstado("No te he oído. Pulsa para intentar de nuevo.");
+      } else {
+        setEstado("Aviso micrófono: " + e.error);
       }
       resetBoton();
-      setEstado("Aviso micrófono: " + e.error);
     };
 
     recognition.onend = () => {
       clearTimeout(silenceTimer);
-      if (fase !== "DICTANDO" || corteForzado) return;
+      if (fase !== "DICTANDO") return;
       if (!textoAcumulado) {
         setEstado("No se captó texto. Pulsa para hablar.");
         resetBoton();
         return;
       }
-      prepararConfirmacion(textoAcumulado);
+      procesarYConfirmar(textoAcumulado);
     };
 
     recognition.start();
   }
 
-  function prepararConfirmacion(texto) {
+  function procesarYConfirmar(texto) {
     borradorActual = analizarDictado(texto);
-    mostrarBotonesConfirmacion(true);
+    let frasePregunta = "";
 
     if (borradorActual.clase === "NOTA") {
-      setEstado(`✓ NOTA: "${borradorActual.texto}" — Di «SÍ» o «NO» (o pulsa botón)`);
+      frasePregunta = `He entendido nota: ${borradorActual.texto}. ¿La guardo?`;
+      setEstado(`Nota detectada: "${borradorActual.texto}" — Responde SÍ o NO`);
     } else {
-      setEstado(`✓ ${borradorActual.tipo}: ${borradorActual.concepto} · ${borradorActual.importe_euros} € — Di «SÍ» o «NO»`);
+      const etiqueta = borradorActual.tipo === "INGRESO" ? "ingreso" : "gasto";
+      frasePregunta = `He entendido ${etiqueta}: ${borradorActual.concepto}, ${borradorActual.importe_euros} euros. ¿Lo guardo?`;
+      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Responde SÍ o NO`);
     }
 
-    setTimeout(() => {
+    fase = "HABLANDO";
+    setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera a que termine para responder");
+
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(frasePregunta);
+      u.lang = "es-ES";
+      u.rate = 1.05;
+      u.onend = () => escucharConfirmacion();
+      u.onerror = () => escucharConfirmacion();
+      window.speechSynthesis.speak(u);
+    } else {
       escucharConfirmacion();
-    }, 300);
+    }
   }
 
   function escucharConfirmacion() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (recognition) { try { recognition.abort(); } catch (e) {} }
-
     recognition = new SpeechRec();
     recognition.lang = "es-ES";
-    recognition.interimResults = true;
+    recognition.interimResults = false;
     recognition.continuous = false;
 
     fase = "CONFIRMANDO";
-    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "O toca los botones verde/rojo de abajo");
+    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Esperando tu confirmación hablada...");
 
     let respondido = false;
-    clearTimeout(confirmTimeout);
-    confirmTimeout = setTimeout(() => {
+    const timeoutConfirm = setTimeout(() => {
       if (!respondido && fase === "CONFIRMANDO") {
-        try { recognition.abort(); } catch (e) {}
+        recognition.stop();
+        setEstado("Tiempo agotado. Pulsa para confirmar o repetir.");
         resetBoton();
       }
-    }, 8000);
+    }, 6000);
 
     recognition.onresult = (event) => {
-      let textoResp = "";
-      for (let i = 0; i < event.results.length; i++) {
-        textoResp += event.results[i][0].transcript + " ";
-      }
-      const resp = textoResp.toLowerCase().trim();
+      respondido = true;
+      clearTimeout(timeoutConfirm);
+      const resp = event.results[0][0].transcript.toLowerCase().trim();
 
       if (/(s[ií]|vale|correcto|guardar|claro|ok|afirmativo)/.test(resp)) {
-        respondido = true;
-        clearTimeout(confirmTimeout);
-        try { recognition.abort(); } catch (e) {}
         confirmarGuardado();
       } else if (/(no|mal|repetir|borrar|cancelar|negativo)/.test(resp)) {
-        respondido = true;
-        clearTimeout(confirmTimeout);
-        try { recognition.abort(); } catch (e) {}
-        repetirPorBoton();
+        hablarRapido("De acuerdo, repite el apunte.", () => empezarEscuchaDictado());
+      } else {
+        setEstado(`No entendí "${resp}". Pulsa y di Sí o No.`);
+        resetBoton();
       }
     };
 
     recognition.onerror = () => {
-      clearTimeout(confirmTimeout);
-      if (!respondido && fase === "CONFIRMANDO") {
-        resetBoton();
-      }
+      clearTimeout(timeoutConfirm);
+      setEstado("No oí tu respuesta. Pulsa para intentarlo.");
+      resetBoton();
     };
 
-    try { recognition.start(); } catch (e) { resetBoton(); }
-  }
-
-  function repetirPorBoton() {
-    clearTimeout(confirmTimeout);
-    if (recognition) { try { recognition.abort(); } catch (e) {} }
-    mostrarBotonesConfirmacion(false);
-    document.getElementById("campoTexto").value = "";
-    borradorActual = null;
-    setTimeout(() => empezarEscuchaDictado(), 200);
+    recognition.start();
   }
 
   function confirmarGuardado() {
     if (!borradorActual) return;
-    clearTimeout(confirmTimeout);
-    if (recognition) { try { recognition.abort(); } catch (e) {} }
-    mostrarBotonesConfirmacion(false);
-
     const ahoraISO = new Date().toISOString();
 
     if (borradorActual.clase === "NOTA") {
       estado.notas.push({
-        nota_id: String(Date.now()),
+        nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         dispositivo_id: estado.dispositivo_id,
         texto: borradorActual.texto,
         fecha_recepcion: ahoraISO
       });
     } else {
       estado.apuntes.push({
-        apunte_id: String(Date.now()),
+        apunte_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         dispositivo_id: estado.dispositivo_id,
         concepto: borradorActual.concepto,
         importe_centimos: borradorActual.importe_centimos,
@@ -723,21 +634,32 @@
     document.getElementById("campoTexto").value = "";
     borradorActual = null;
     setEstado("✓ Guardado correctamente en el teléfono.");
-    resetBoton();
+    hablarRapido("Guardado.", () => resetBoton());
+  }
+
+  function hablarRapido(texto, callback) {
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-ES";
+      u.onend = () => { if (callback) callback(); };
+      u.onerror = () => { if (callback) callback(); };
+      window.speechSynthesis.speak(u);
+    } else if (callback) {
+      callback();
+    }
   }
 
   function detenerTodo() {
     clearTimeout(silenceTimer);
-    clearTimeout(confirmTimeout);
-    mostrarBotonesConfirmacion(false);
     if (recognition) { try { recognition.abort(); } catch (e) {} }
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
     resetBoton();
     setEstado("Detenido.");
   }
 
   function resetBoton() {
     fase = "IDLE";
-    setBotonVoz("idle", "🎙️ PULSAR Y HABLAR", "Di ej: «Frutería 18 euros con 30» o «Nota revisar luz»");
+    setBotonVoz("idle", "🎙️ PULSAR Y HABLAR", "Di ej: «Frutería 18 euros» o «Nota revisar recibo»");
   }
 
   async function enviarAlPC() {
@@ -772,9 +694,7 @@
         alert("¡Enviado correctamente a tu bandeja del PC!");
         return;
       } catch (err) {
-        if (!confirm("No se pudo conectar directamente con el PC (¿está encendido el receptor?).
-
-¿Quieres compartir/descargar el archivo para mandarlo manualmente?")) {
+        if (!confirm("No se pudo conectar directamente con el PC (¿está encendido el receptor?).\n\n¿Quieres compartir/descargar el archivo para mandarlo manualmente?")) {
           return;
         }
       }
@@ -812,7 +732,7 @@
   function abrirAjustes() {
     document.getElementById("cfgDispositivo").value = `${estado.dispositivo_id}|${estado.dispositivo_nombre}`;
     document.getElementById("cfgUrlPc").value = estado.url_pc || "";
-    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 1500);
+    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 2300);
     document.getElementById("modalAjustes").style.display = "flex";
   }
   function cerrarAjustes() {
