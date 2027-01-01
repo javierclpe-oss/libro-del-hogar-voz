@@ -114,7 +114,7 @@
     }
     .quick-confirm button {
       flex: 1;
-      padding: 14px;
+      padding: 15px;
       border: none;
       border-radius: 12px;
       font-size: 16px;
@@ -268,7 +268,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar</h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.4</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -334,8 +334,8 @@
       <label>Pausa de silencio para cortar (segundos)</label>
       <select id="cfgSilencio">
         <option value="1200">1,2 segundos (muy rápido)</option>
-        <option value="1600" selected>1,6 segundos (recomendado)</option>
-        <option value="2500">2,5 segundos (pausado)</option>
+        <option value="1500" selected>1,5 segundos (recomendado)</option>
+        <option value="2400">2,4 segundos (pausado)</option>
       </select>
 
       <div class="modal-actions">
@@ -346,12 +346,12 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v12";
+  const STORAGE_KEY = "libro_hogar_movil_v14";
   let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
     url_pc: "",
-    silencio_ms: 1600,
+    silencio_ms: 1500,
     apuntes: [],
     notas: []
   };
@@ -364,7 +364,7 @@
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
-  let audioDesbloqueado = false;
+  let audioCtx = null;
 
   function guardarStorage() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
@@ -447,27 +447,36 @@
     document.getElementById("barraConfirmacion").style.display = ver ? "flex" : "none";
   }
 
-  // --- FORMATEO VISUAL EN TIEMPO REAL CON SÍMBOLO € ---
+  function emitirTono(frec, duracionMs) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = frec;
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duracionMs / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duracionMs / 1000);
+    } catch (e) {}
+  }
+
   function formatearVisualConEuro(texto) {
     let t = texto;
-    // "18 euros con 30" o "18 con 30" -> "18,30 €"
-    t = t.replace(/(\d+)\s*(?:euros?|€)?\s*con\s*(\d{1,2})/gi, (_, ent, dec) => {
-      return `${ent},${dec.padEnd(2, "0")} €`;
-    });
-    // "18,30 euros" o "18.30 euros" -> "18,30 €"
-    t = t.replace(/(\d+)[.,](\d{1,2})\s*(?:euros?|€)/gi, (_, ent, dec) => {
-      return `${ent},${dec.padEnd(2, "0")} €`;
-    });
-    // "18 euros" -> "18 €"
+    t = t.replace(/(\d+)\s*(?:euros?|€)?\s*con\s*(\d{1,2})/gi, (_, ent, dec) => `${ent},${dec.padEnd(2, "0")} €`);
+    t = t.replace(/(\d+)[.,](\d{1,2})\s*(?:euros?|€)/gi, (_, ent, dec) => `${ent},${dec.padEnd(2, "0")} €`);
     t = t.replace(/(\d+)\s*euros?/gi, "$1 €");
     return t;
   }
 
-  // --- ANALIZADOR INTELIGENTE DE VOZ ---
   function analizarDictado(textoRaw) {
     const limpio = textoRaw.trim();
     const lower = limpio.toLowerCase();
-
     const esNotaExplicita = /^nota[\s:,-]/i.test(limpio);
 
     let textoNum = lower
@@ -514,20 +523,6 @@
     };
   }
 
-  // --- DESBLOQUEO DE VOZ EN IOS ---
-  function desbloquearAudioIOS() {
-    if (audioDesbloqueado || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const primer = new SpeechSynthesisUtterance(" ");
-      primer.lang = "es-ES";
-      primer.volume = 0.01;
-      window.speechSynthesis.speak(primer);
-      audioDesbloqueado = true;
-    } catch (e) {}
-  }
-
-  // --- MOTOR DE VOZ ---
   function iniciarFlujoVoz() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
@@ -540,7 +535,7 @@
       return;
     }
 
-    desbloquearAudioIOS();
+    emitirTono(520, 90);
     empezarEscuchaDictado();
   }
 
@@ -607,7 +602,7 @@
 
     recognition.onend = () => {
       clearTimeout(silenceTimer);
-      if (fase !== "DICTANDO") return;
+      if (fase !== "DICTANDO" || corteForzado) return;
       if (!textoAcumulado) {
         setEstado("No se captó texto. Pulsa para hablar.");
         resetBoton();
@@ -617,6 +612,47 @@
     };
 
     recognition.start();
+  }
+
+  // --- REPRODUCCIÓN DE VOZ EN ESPAÑOL VIA STREAM TTS (ELUDE EL BLOQUEO DE SPEECHSYNTHESIS EN IOS) ---
+  function reproducirVozNatural(frase, alTerminar) {
+    let terminado = false;
+    const finalizar = () => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(speakFallbackTimer);
+      if (alTerminar) alTerminar();
+    };
+
+    const tiempoMax = Math.min(5500, Math.max(2600, frase.length * 72));
+    speakFallbackTimer = setTimeout(finalizar, tiempoMax);
+
+    try {
+      const urlTTS = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q=${encodeURIComponent(frase)}`;
+      const audio = new Audio(urlTTS);
+      audio.onended = finalizar;
+      audio.onerror = () => {
+        // Respaldo con speechSynthesis si no hubiera red
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(frase);
+            u.lang = "es-ES";
+            u.onend = finalizar;
+            u.onerror = finalizar;
+            window.speechSynthesis.speak(u);
+            return;
+          } catch (e) {}
+        }
+        finalizar();
+      };
+      const promesa = audio.play();
+      if (promesa !== undefined) {
+        promesa.catch(() => audio.onerror());
+      }
+    } catch (e) {
+      finalizar();
+    }
   }
 
   function procesarYConfirmar(texto) {
@@ -634,37 +670,19 @@
 
     fase = "HABLANDO";
     mostrarBotonesConfirmacion(true);
-    setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Responde SÍ o NO cuando termine");
+    setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Escucha y responde SÍ o NO");
 
-    // Salvavidas: si iOS no dispara onend en speechSynthesis, pasa solo a escuchar en 3.8s
-    let pasoAEscucha = false;
-    const pasarAConfirmacion = () => {
-      if (pasoAEscucha || fase !== "HABLANDO") return;
-      pasoAEscucha = true;
-      clearTimeout(speakFallbackTimer);
-      escucharConfirmacion();
-    };
-
-    const tiempoEstimado = Math.min(5500, Math.max(2600, frasePregunta.length * 68));
-    speakFallbackTimer = setTimeout(pasarAConfirmacion, tiempoEstimado);
-
-    if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
+    // Esperar 400ms a que Safari cierre el micrófono antes de reproducir el audio
+    setTimeout(() => {
+      if (fase !== "HABLANDO") return;
+      reproducirVozNatural(frasePregunta, () => {
+        if (fase !== "HABLANDO") return;
+        emitirTono(780, 130);
         setTimeout(() => {
-          const u = new SpeechSynthesisUtterance(frasePregunta);
-          u.lang = "es-ES";
-          u.rate = 1.05;
-          u.onend = pasarAConfirmacion;
-          u.onerror = pasarAConfirmacion;
-          window.speechSynthesis.speak(u);
-        }, 120);
-      } catch (e) {
-        pasarAConfirmacion();
-      }
-    } else {
-      pasarAConfirmacion();
-    }
+          if (fase === "HABLANDO") escucharConfirmacion();
+        }, 180);
+      });
+    }, 400);
   }
 
   function escucharConfirmacion() {
@@ -677,17 +695,17 @@
     recognition.continuous = false;
 
     fase = "CONFIRMANDO";
-    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "O pulsa uno de los botones de abajo");
+    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Escuchando tu respuesta...");
 
     let respondido = false;
     clearTimeout(confirmTimeout);
     confirmTimeout = setTimeout(() => {
       if (!respondido && fase === "CONFIRMANDO") {
-        try { recognition.stop(); } catch (e) {}
-        setEstado("Esperando confirmación (di Sí/No o pulsa un botón).");
+        try { recognition.abort(); } catch (e) {}
+        setEstado("Pulsa SÍ o NO abajo, o toca el botón para hablar.");
         resetBoton();
       }
-    }, 7000);
+    }, 7500);
 
     recognition.onresult = (event) => {
       let textoResp = "";
@@ -699,12 +717,12 @@
       if (/(s[ií]|vale|correcto|guardar|claro|ok|afirmativo)/.test(resp)) {
         respondido = true;
         clearTimeout(confirmTimeout);
-        try { recognition.stop(); } catch (e) {}
+        try { recognition.abort(); } catch (e) {}
         confirmarGuardado();
       } else if (/(no|mal|repetir|borrar|cancelar|negativo)/.test(resp)) {
         respondido = true;
         clearTimeout(confirmTimeout);
-        try { recognition.stop(); } catch (e) {}
+        try { recognition.abort(); } catch (e) {}
         repetirPorBoton();
       }
     };
@@ -725,7 +743,8 @@
     clearTimeout(speakFallbackTimer);
     if (recognition) { try { recognition.abort(); } catch (e) {} }
     mostrarBotonesConfirmacion(false);
-    hablarRapido("Repite.", () => empezarEscuchaDictado());
+    emitirTono(340, 140);
+    setTimeout(() => empezarEscuchaDictado(), 220);
   }
 
   function confirmarGuardado() {
@@ -760,25 +779,8 @@
     document.getElementById("campoTexto").value = "";
     borradorActual = null;
     setEstado("✓ Guardado correctamente en el teléfono.");
-    hablarRapido("Guardado.", () => resetBoton());
-  }
-
-  function hablarRapido(texto, callback) {
-    let llamado = false;
-    const fin = () => { if (!llamado) { llamado = true; if (callback) callback(); } };
-    setTimeout(fin, 1400);
-    if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(texto);
-        u.lang = "es-ES";
-        u.onend = fin;
-        u.onerror = fin;
-        window.speechSynthesis.speak(u);
-      } catch (e) { fin(); }
-    } else {
-      fin();
-    }
+    emitirTono(880, 160);
+    reproducirVozNatural("Guardado.", () => resetBoton());
   }
 
   function detenerTodo() {
@@ -869,7 +871,7 @@
   function abrirAjustes() {
     document.getElementById("cfgDispositivo").value = `${estado.dispositivo_id}|${estado.dispositivo_nombre}`;
     document.getElementById("cfgUrlPc").value = estado.url_pc || "";
-    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 1600);
+    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 1500);
     document.getElementById("modalAjustes").style.display = "flex";
   }
   function cerrarAjustes() {
