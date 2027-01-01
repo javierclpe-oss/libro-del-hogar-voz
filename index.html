@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
-  <link rel="icon" type="image/png" href="icono.png" />
-  <link rel="apple-touch-icon" href="icono.png" />
+  <link id="favIcon" rel="icon" type="image/png" href="icono.png?v=16" />
+  <link id="appleIcon" rel="apple-touch-icon" sizes="180x180" href="icono.png?v=16" />
   <title>Libro del Hogar</title>
   <style>
     :root {
@@ -270,7 +270,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.5</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.6</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -348,7 +348,28 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v15";
+  // --- GENERADOR DE ICONO LIMPIO 180x180 PARA APPLE TOUCH ICON ---
+  (function prepararIconoApple() {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#14324A";
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.drawImage(img, 24, 24, 132, 132);
+        const dataUrl = canvas.toDataURL("image/png");
+        document.getElementById("appleIcon").href = dataUrl;
+        document.getElementById("favIcon").href = dataUrl;
+      } catch (e) {}
+    };
+    img.src = "icono.png?v=" + Date.now();
+  })();
+
+  const STORAGE_KEY = "libro_hogar_movil_v16";
   let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
