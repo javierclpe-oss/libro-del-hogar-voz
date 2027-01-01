@@ -249,7 +249,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.0-ok</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.1-fix</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -483,10 +483,11 @@
 
   function empezarEscuchaDictado() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognition = new SpeechRec();
-    recognition.lang = "es-ES";
-    recognition.interimResults = true;
-    recognition.continuous = true;
+    const rec = new SpeechRec();
+    recognition = rec;
+    rec.lang = "es-ES";
+    rec.interimResults = true;
+    rec.continuous = true;
 
     fase = "DICTANDO";
     textoAcumulado = "";
@@ -494,7 +495,8 @@
     setBotonVoz("listening", "🔴 ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
     setEstado("Escuchando tu voz...");
 
-    recognition.onresult = (event) => {
+    rec.onresult = (event) => {
+      if (fase !== "DICTANDO") return;
       let interim = "";
       let finalStr = "";
       for (let i = 0; i < event.results.length; i++) {
@@ -510,13 +512,14 @@
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(() => {
         if (fase === "DICTANDO") {
-          recognition.stop();
+          try { rec.stop(); } catch (e) {}
         }
       }, estado.silencio_ms);
     };
 
-    recognition.onerror = (e) => {
+    rec.onerror = (e) => {
       clearTimeout(silenceTimer);
+      recognition = null;
       if (e.error === "no-speech") {
         setEstado("No te he oído. Pulsa para intentar de nuevo.");
       } else {
@@ -525,21 +528,25 @@
       resetBoton();
     };
 
-    recognition.onend = () => {
+    rec.onend = () => {
       clearTimeout(silenceTimer);
+      recognition = null;
       if (fase !== "DICTANDO") return;
       if (!textoAcumulado) {
         setEstado("No se captó texto. Pulsa para hablar.");
         resetBoton();
         return;
       }
-      procesarYConfirmar(textoAcumulado);
+      fase = "HABLANDO";
+      setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera a que termine para responder");
+      setTimeout(() => procesarYConfirmar(textoAcumulado), 400);
     };
 
-    recognition.start();
+    rec.start();
   }
 
   function procesarYConfirmar(texto) {
+    if (fase !== "HABLANDO") return;
     borradorActual = analizarDictado(texto);
     let frasePregunta = "";
 
@@ -552,40 +559,38 @@
       setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Responde SÍ o NO`);
     }
 
-    fase = "HABLANDO";
-    setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera a que termine para responder");
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      const u = new SpeechSynthesisUtterance(frasePregunta);
+      u.lang = "es-ES";
+      u.rate = 1.02;
 
-    setTimeout(() => {
-      if (fase !== "HABLANDO") return;
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.resume();
-        const u = new SpeechSynthesisUtterance(frasePregunta);
-        u.lang = "es-ES";
-        u.rate = 1.0;
-        let yaPaso = false;
-        const avanzar = () => {
-          if (yaPaso || fase !== "HABLANDO") return;
-          yaPaso = true;
-          clearTimeout(salvavidas);
-          escucharConfirmacion();
-        };
-        const salvavidas = setTimeout(avanzar, Math.max(3200, frasePregunta.length * 85));
-        u.onend = avanzar;
-        u.onerror = avanzar;
-        window.speechSynthesis.speak(u);
-      } else {
-        escucharConfirmacion();
-      }
-    }, 350);
+      let yaPaso = false;
+      const pasarAEscuchar = () => {
+        if (yaPaso || fase !== "HABLANDO") return;
+        yaPaso = true;
+        clearTimeout(salvavidas);
+        setTimeout(() => escucharConfirmacion(), 300);
+      };
+
+      const salvavidas = setTimeout(pasarAEscuchar, Math.max(3200, frasePregunta.length * 85));
+      u.onend = pasarAEscuchar;
+      u.onerror = pasarAEscuchar;
+      window.speechSynthesis.speak(u);
+    } else {
+      setTimeout(() => escucharConfirmacion(), 300);
+    }
   }
 
   function escucharConfirmacion() {
+    if (fase !== "HABLANDO") return;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognition = new SpeechRec();
-    recognition.lang = "es-ES";
-    recognition.interimResults = false;
-    recognition.continuous = false;
+    const recConfirm = new SpeechRec();
+    recognition = recConfirm;
+    recConfirm.lang = "es-ES";
+    recConfirm.interimResults = false;
+    recConfirm.continuous = false;
 
     fase = "CONFIRMANDO";
     setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Esperando tu confirmación hablada...");
@@ -593,15 +598,17 @@
     let respondido = false;
     const timeoutConfirm = setTimeout(() => {
       if (!respondido && fase === "CONFIRMANDO") {
-        recognition.stop();
+        try { recConfirm.stop(); } catch (e) {}
+        recognition = null;
         setEstado("Tiempo agotado. Pulsa para confirmar o repetir.");
         resetBoton();
       }
-    }, 6000);
+    }, 6500);
 
-    recognition.onresult = (event) => {
+    recConfirm.onresult = (event) => {
       respondido = true;
       clearTimeout(timeoutConfirm);
+      recognition = null;
       const resp = event.results[0][0].transcript.toLowerCase().trim();
 
       if (/(s[ií]|vale|correcto|guardar|claro|ok|afirmativo)/.test(resp)) {
@@ -614,13 +621,30 @@
       }
     };
 
-    recognition.onerror = () => {
+    recConfirm.onerror = (e) => {
       clearTimeout(timeoutConfirm);
-      setEstado("No oí tu respuesta. Pulsa para intentarlo.");
+      recognition = null;
+      setEstado("No oí tu respuesta (" + e.error + "). Pulsa para intentarlo.");
       resetBoton();
     };
 
-    recognition.start();
+    recConfirm.onend = () => {
+      recognition = null;
+      if (!respondido && fase === "CONFIRMANDO") {
+        clearTimeout(timeoutConfirm);
+        setEstado("No se detectó respuesta. Pulsa para intentarlo.");
+        resetBoton();
+      }
+    };
+
+    try {
+      recConfirm.start();
+    } catch (err) {
+      clearTimeout(timeoutConfirm);
+      recognition = null;
+      setEstado("No se pudo abrir el micrófono de confirmación. Pulsa de nuevo.");
+      resetBoton();
+    }
   }
 
   function confirmarGuardado() {
@@ -664,20 +688,20 @@
         if (hecho) return;
         hecho = true;
         clearTimeout(t);
-        if (callback) callback();
+        if (callback) setTimeout(callback, 250);
       };
       const t = setTimeout(fin, 2000);
       u.onend = fin;
       u.onerror = fin;
       window.speechSynthesis.speak(u);
     } else if (callback) {
-      callback();
+      setTimeout(callback, 250);
     }
   }
 
   function detenerTodo() {
     clearTimeout(silenceTimer);
-    if (recognition) { try { recognition.abort(); } catch (e) {} }
+    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
     if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
     resetBoton();
     setEstado("Detenido.");
