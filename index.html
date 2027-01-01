@@ -249,7 +249,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.0</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.0-ok</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -309,9 +309,9 @@
 
       <label>Pausa de silencio para cortar (segundos)</label>
       <select id="cfgSilencio">
-        <option value="1800">1,8 segundos (rápido)</option>
-        <option value="2300" selected>2,3 segundos (recomendado)</option>
-        <option value="3200">3,2 segundos (pausado)</option>
+        <option value="1500">1,5 segundos (rápido)</option>
+        <option value="2000" selected>2,0 segundos (recomendado)</option>
+        <option value="3000">3,0 segundos (pausado)</option>
       </select>
 
       <div class="modal-actions">
@@ -327,7 +327,7 @@
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
     url_pc: "",
-    silencio_ms: 2300,
+    silencio_ms: 2000,
     apuntes: [],
     notas: []
   };
@@ -473,6 +473,9 @@
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
+      const desbloqueo = new SpeechSynthesisUtterance(" ");
+      desbloqueo.volume = 0;
+      window.speechSynthesis.speak(desbloqueo);
     }
 
     empezarEscuchaDictado();
@@ -552,16 +555,29 @@
     fase = "HABLANDO";
     setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera a que termine para responder");
 
-    if ("speechSynthesis" in window) {
-      const u = new SpeechSynthesisUtterance(frasePregunta);
-      u.lang = "es-ES";
-      u.rate = 1.05;
-      u.onend = () => escucharConfirmacion();
-      u.onerror = () => escucharConfirmacion();
-      window.speechSynthesis.speak(u);
-    } else {
-      escucharConfirmacion();
-    }
+    setTimeout(() => {
+      if (fase !== "HABLANDO") return;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const u = new SpeechSynthesisUtterance(frasePregunta);
+        u.lang = "es-ES";
+        u.rate = 1.0;
+        let yaPaso = false;
+        const avanzar = () => {
+          if (yaPaso || fase !== "HABLANDO") return;
+          yaPaso = true;
+          clearTimeout(salvavidas);
+          escucharConfirmacion();
+        };
+        const salvavidas = setTimeout(avanzar, Math.max(3200, frasePregunta.length * 85));
+        u.onend = avanzar;
+        u.onerror = avanzar;
+        window.speechSynthesis.speak(u);
+      } else {
+        escucharConfirmacion();
+      }
+    }, 350);
   }
 
   function escucharConfirmacion() {
@@ -639,10 +655,20 @@
 
   function hablarRapido(texto, callback) {
     if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
       const u = new SpeechSynthesisUtterance(texto);
       u.lang = "es-ES";
-      u.onend = () => { if (callback) callback(); };
-      u.onerror = () => { if (callback) callback(); };
+      let hecho = false;
+      const fin = () => {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(t);
+        if (callback) callback();
+      };
+      const t = setTimeout(fin, 2000);
+      u.onend = fin;
+      u.onerror = fin;
       window.speechSynthesis.speak(u);
     } else if (callback) {
       callback();
@@ -732,7 +758,7 @@
   function abrirAjustes() {
     document.getElementById("cfgDispositivo").value = `${estado.dispositivo_id}|${estado.dispositivo_nombre}`;
     document.getElementById("cfgUrlPc").value = estado.url_pc || "";
-    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 2300);
+    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 2000);
     document.getElementById("modalAjustes").style.display = "flex";
   }
   function cerrarAjustes() {
