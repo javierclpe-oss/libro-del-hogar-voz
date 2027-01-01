@@ -3,10 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
-  <title>Libro del Hogar</title>
+  <title>Libro del Hogar v1.3-fix</title>
   <style>
     :root {
       --bg: #F2F4F7;
@@ -38,7 +35,7 @@
     }
     h1 {
       margin: 0;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 800;
       color: var(--navy);
       flex: 1;
@@ -94,7 +91,7 @@
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(20, 50, 74, 0.22);
       transition: transform 0.1s, background 0.2s;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .voice-hero:active { transform: scale(0.98); }
     .voice-hero.listening { background: var(--red); animation: pulse 1.3s infinite; }
@@ -105,6 +102,35 @@
       0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
       70% { box-shadow: 0 0 0 14px rgba(185, 28, 28, 0); }
       100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+    }
+
+    .quick-confirm {
+      display: none;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .quick-confirm.visible { display: flex; }
+    .btn-yes {
+      flex: 1;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-no {
+      flex: 1;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .section-title {
@@ -155,6 +181,9 @@
       font-weight: 600;
       color: var(--navy);
       margin: 8px 0 14px;
+      background: #E0F2FE;
+      padding: 10px 12px;
+      border-radius: 10px;
     }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -249,7 +278,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v1.1-fix</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:700;color:#1C7ED6">v1.3-fix</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -261,6 +290,11 @@
     <span id="btnVozTitulo">🎙️ PULSAR Y HABLAR</span>
     <small id="btnVozSub">Di ej: «Frutería 18 euros» o «Nota revisar recibo luz»</small>
   </button>
+
+  <div class="quick-confirm" id="panelConfirmacion">
+    <button class="btn-yes" onclick="confirmarPorBoton()">✓ SÍ, GUARDAR</button>
+    <button class="btn-no" onclick="repetirPorBoton()">✕ NO, REPETIR</button>
+  </div>
 
   <div class="section-title">Anotar un gasto o ingreso</div>
   <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes..."></textarea>
@@ -339,6 +373,13 @@
   let borradorActual = null;
   let textoAcumulado = "";
 
+  function generarId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "id-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
   function guardarStorage() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
     actualizarUI();
@@ -398,7 +439,7 @@
     const txt = document.getElementById("campoNota").value.trim();
     if (!txt) return;
     estado.notas.push({
-      nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      nota_id: generarId(),
       dispositivo_id: estado.dispositivo_id,
       texto: txt,
       fecha_recepcion: new Date().toISOString()
@@ -419,16 +460,55 @@
     document.getElementById("btnVozSub").textContent = sub;
   }
 
+  function mostrarPanelConfirmacion(visible) {
+    const p = document.getElementById("panelConfirmacion");
+    if (visible) p.classList.add("visible");
+    else p.classList.remove("visible");
+  }
+
+  function palabrasANumeros(txt) {
+    const mapa = {
+      "cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4,
+      "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10,
+      "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
+      "dieciseis": 16, "dieciséis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19,
+      "veinte": 20, "veintiuno": 21, "veintidos": 22, "veintidós": 22, "veintitres": 23,
+      "veintitrés": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
+      "veintiséis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29,
+      "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70,
+      "ochenta": 80, "noventa": 90, "cien": 100, "ciento": 100, "doscientos": 200,
+      "trescientos": 300, "cuatrocientos": 400, "quinientos": 500
+    };
+    let out = txt.replace(/(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)\s+y\s+(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)/gi,
+      (_, d, u) => String(mapa[d.toLowerCase()] + mapa[u.toLowerCase()])
+    );
+    out = out.replace(/[a-záéíóú]+/gi, (w) => {
+      const val = mapa[w.toLowerCase()];
+      return val !== undefined ? String(val) : w;
+    });
+    return out;
+  }
+
+  function formatearVisualEuro(txt) {
+    let t = palabrasANumeros(txt);
+    t = t.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, (_, e, c) => `${e},${c.padStart(2, "0")} €`);
+    t = t.replace(/(\d+)\s+con\s+(\d{1,2})/gi, (_, e, c) => `${e},${c.padStart(2, "0")} €`);
+    t = t.replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?)/gi, "$1 €");
+    return t;
+  }
+
   function analizarDictado(textoRaw) {
-    const limpio = textoRaw.trim();
+    const limpio = palabrasANumeros(textoRaw.trim());
     const lower = limpio.toLowerCase();
     const esNotaExplicita = /^nota[\s:,-]/i.test(limpio);
 
-    let textoNum = lower.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2");
+    let textoNum = lower
+      .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2")
+      .replace(/(\d+)\s+con\s+(\d{1,2})/g, "$1.$2");
     const matchImporte = textoNum.match(/(\d+(?:[.,]\d{1,2})?)/);
 
     if (esNotaExplicita || !matchImporte) {
-      const textoNota = limpio.replace(/^nota[\s:,-]*/i, "").trim();
+      const textoNota = textoRaw.trim().replace(/^nota[\s:,-]*/i, "").trim();
       return {
         clase: "NOTA",
         texto: textoNota.charAt(0).toUpperCase() + textoNota.slice(1)
@@ -442,8 +522,9 @@
 
     let concepto = limpio
       .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, "")
+      .replace(/(\d+)\s+con\s+(\d{1,2})/gi, "")
       .replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)?/gi, "")
-      .replace(/(gasto|ingreso|de|en|por)/gi, " ")
+      .replace(/(gasto|ingreso|de|en|por|con)/gi, " ")
       .replace(/\s+/g, " ")
       .trim();
 
@@ -482,6 +563,7 @@
   }
 
   function empezarEscuchaDictado() {
+    mostrarPanelConfirmacion(false);
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SpeechRec();
     recognition = rec;
@@ -507,7 +589,7 @@
         }
       }
       textoAcumulado = (finalStr + interim).trim();
-      document.getElementById("campoTexto").value = textoAcumulado;
+      document.getElementById("campoTexto").value = formatearVisualEuro(textoAcumulado);
 
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(() => {
@@ -548,15 +630,16 @@
   function procesarYConfirmar(texto) {
     if (fase !== "HABLANDO") return;
     borradorActual = analizarDictado(texto);
+    mostrarPanelConfirmacion(true);
     let frasePregunta = "";
 
     if (borradorActual.clase === "NOTA") {
       frasePregunta = `He entendido nota: ${borradorActual.texto}. ¿La guardo?`;
-      setEstado(`Nota detectada: "${borradorActual.texto}" — Responde SÍ o NO`);
+      setEstado(`Nota: "${borradorActual.texto}" — Di SÍ o NO (o pulsa abajo)`);
     } else {
       const etiqueta = borradorActual.tipo === "INGRESO" ? "ingreso" : "gasto";
       frasePregunta = `He entendido ${etiqueta}: ${borradorActual.concepto}, ${borradorActual.importe_euros} euros. ¿Lo guardo?`;
-      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Responde SÍ o NO`);
+      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Di SÍ o NO`);
     }
 
     if ("speechSynthesis" in window) {
@@ -583,57 +666,90 @@
     }
   }
 
+  function evaluarRespuestaConfirmacion(raw) {
+    const limpia = raw
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (/(si|vale|correcto|guardar|claro|ok|afirmativo|por supuesto|venga)/.test(limpia)) {
+      return "SI";
+    }
+    if (/(no|mal|repetir|borrar|cancelar|negativo)/.test(limpia)) {
+      return "NO";
+    }
+    return limpia;
+  }
+
   function escucharConfirmacion() {
     if (fase !== "HABLANDO") return;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recConfirm = new SpeechRec();
     recognition = recConfirm;
     recConfirm.lang = "es-ES";
-    recConfirm.interimResults = false;
+    recConfirm.interimResults = true;
     recConfirm.continuous = false;
 
     fase = "CONFIRMANDO";
     setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Esperando tu confirmación hablada...");
 
     let respondido = false;
+    let ultimaCaptura = "";
+
     const timeoutConfirm = setTimeout(() => {
       if (!respondido && fase === "CONFIRMANDO") {
         try { recConfirm.stop(); } catch (e) {}
         recognition = null;
-        setEstado("Tiempo agotado. Pulsa para confirmar o repetir.");
-        resetBoton();
+        setEstado("Tiempo agotado. Pulsa SÍ o NO abajo para terminar.");
+        resetBotonSoloTitulo();
       }
-    }, 6500);
+    }, 7000);
 
     recConfirm.onresult = (event) => {
-      respondido = true;
-      clearTimeout(timeoutConfirm);
-      recognition = null;
-      const resp = event.results[0][0].transcript.toLowerCase().trim();
+      if (respondido || fase !== "CONFIRMANDO") return;
+      let txt = "";
+      for (let i = 0; i < event.results.length; i++) {
+        txt += event.results[i][0].transcript + " ";
+      }
+      ultimaCaptura = txt.trim();
+      const decision = evaluarRespuestaConfirmacion(ultimaCaptura);
 
-      if (/(s[ií]|vale|correcto|guardar|claro|ok|afirmativo)/.test(resp)) {
+      if (decision === "SI") {
+        respondido = true;
+        clearTimeout(timeoutConfirm);
+        try { recConfirm.stop(); } catch (e) {}
+        recognition = null;
         confirmarGuardado();
-      } else if (/(no|mal|repetir|borrar|cancelar|negativo)/.test(resp)) {
+      } else if (decision === "NO") {
+        respondido = true;
+        clearTimeout(timeoutConfirm);
+        try { recConfirm.stop(); } catch (e) {}
+        recognition = null;
         hablarRapido("De acuerdo, repite el apunte.", () => empezarEscuchaDictado());
-      } else {
-        setEstado(`No entendí "${resp}". Pulsa y di Sí o No.`);
-        resetBoton();
       }
     };
 
     recConfirm.onerror = (e) => {
+      if (respondido) return;
       clearTimeout(timeoutConfirm);
       recognition = null;
-      setEstado("No oí tu respuesta (" + e.error + "). Pulsa para intentarlo.");
-      resetBoton();
+      setEstado("No oí tu respuesta (" + e.error + "). Pulsa SÍ o NO abajo.");
+      resetBotonSoloTitulo();
     };
 
     recConfirm.onend = () => {
       recognition = null;
       if (!respondido && fase === "CONFIRMANDO") {
         clearTimeout(timeoutConfirm);
-        setEstado("No se detectó respuesta. Pulsa para intentarlo.");
-        resetBoton();
+        if (ultimaCaptura) {
+          setEstado(`Oí "${ultimaCaptura}". Pulsa SÍ o NO abajo.`);
+        } else {
+          setEstado("No se detectó voz. Pulsa SÍ o NO abajo.");
+        }
+        resetBotonSoloTitulo();
       }
     };
 
@@ -642,25 +758,39 @@
     } catch (err) {
       clearTimeout(timeoutConfirm);
       recognition = null;
-      setEstado("No se pudo abrir el micrófono de confirmación. Pulsa de nuevo.");
-      resetBoton();
+      setEstado("Pulsa SÍ o NO abajo para confirmar.");
+      resetBotonSoloTitulo();
     }
+  }
+
+  function confirmarPorBoton() {
+    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
+    confirmarGuardado();
+  }
+
+  function repetirPorBoton() {
+    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
+    borradorActual = null;
+    empezarEscuchaDictado();
   }
 
   function confirmarGuardado() {
     if (!borradorActual) return;
+    mostrarPanelConfirmacion(false);
     const ahoraISO = new Date().toISOString();
 
     if (borradorActual.clase === "NOTA") {
       estado.notas.push({
-        nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        nota_id: generarId(),
         dispositivo_id: estado.dispositivo_id,
         texto: borradorActual.texto,
         fecha_recepcion: ahoraISO
       });
     } else {
       estado.apuntes.push({
-        apunte_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        apunte_id: generarId(),
         dispositivo_id: estado.dispositivo_id,
         concepto: borradorActual.concepto,
         importe_centimos: borradorActual.importe_centimos,
@@ -703,13 +833,19 @@
     clearTimeout(silenceTimer);
     if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
     if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
+    mostrarPanelConfirmacion(false);
     resetBoton();
     setEstado("Detenido.");
   }
 
-  function resetBoton() {
+  function resetBotonSoloTitulo() {
     fase = "IDLE";
     setBotonVoz("idle", "🎙️ PULSAR Y HABLAR", "Di ej: «Frutería 18 euros» o «Nota revisar recibo»");
+  }
+
+  function resetBoton() {
+    mostrarPanelConfirmacion(false);
+    resetBotonSoloTitulo();
   }
 
   async function enviarAlPC() {
