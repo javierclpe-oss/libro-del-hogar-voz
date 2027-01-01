@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
+  <title>Libro del Hogar</title>
+  <style>
+    :root {
+      --bg: #F2F4F7;
+      --card: #FFFFFF;
+      --navy: #14324A;
+      --blue: #1C7ED6;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --green: #15803D;
+      --red: #B91C1C;
+      --amber: #B45309;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 40px;
+      max-width: 520px;
+      margin-inline: auto;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--navy);
+      flex: 1;
+      text-align: center;
+      padding-left: 42px;
+    }
+    .gear-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(28, 126, 214, 0.35);
+    }
+    .status-pc {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94A3B8;
+      display: inline-block;
+    }
+    .dot.ok { background: var(--green); }
+
+    .voice-hero {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 20px 16px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(20, 50, 74, 0.22);
+      transition: transform 0.1s, background 0.2s;
+      margin-bottom: 14px;
+    }
+    .voice-hero:active { transform: scale(0.98); }
+    .voice-hero.listening { background: var(--red); animation: pulse 1.3s infinite; }
+    .voice-hero.speaking { background: var(--blue); }
+    .voice-hero.confirming { background: var(--amber); }
+    .voice-hero small { font-size: 13px; font-weight: 400; opacity: 0.9; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(185, 28, 28, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 12px 0 8px;
+    }
+    .box {
+      width: 100%;
+      min-height: 92px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 17px;
+      font-family: inherit;
+      color: var(--text);
+      resize: none;
+    }
+    .box:focus { outline: none; border-color: var(--blue); }
+
+    .date-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0;
+      font-size: 15px;
+    }
+    .btn-light {
+      background: #E2E8F0;
+      color: var(--navy);
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hint {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 6px 0;
+    }
+    .state-line {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--navy);
+      margin: 8px 0 14px;
+    }
+    hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    .counters {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 12px;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-secondary {
+      width: 100%;
+      background: var(--card);
+      color: var(--navy);
+      border: 1.5px solid var(--navy);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .pending-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .item-del {
+      background: #FEE2E2;
+      color: var(--red);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .modal h3 { margin: 0 0 12px; color: var(--navy); }
+    .modal label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>Libro del Hogar</h1>
+    <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">&#9881;</button>
+  </div>
+  <div class="status-pc">
+    <span class="dot" id="pcDot"></span>
+    <span id="pcStatusText">Sin vincular con el PC</span>
+  </div>
+
+  <button class="voice-hero" id="btnVoz" onclick="iniciarFlujoVoz()">
+    <span id="btnVozTitulo">PULSAR Y HABLAR</span>
+    <small id="btnVozSub">Di ej: «Frutería 18 euros» o «Nota revisar recibo luz»</small>
+  </button>
+
+  <div class="section-title">Anotar un gasto o ingreso</div>
+  <textarea id="campoTexto" class="box" placeholder="Aquí aparecerá lo que dictes..."></textarea>
+
+  <div class="date-row">
+    <span><strong>Fecha:</strong> <span id="fechaTexto"></span></span>
+    <input type="date" id="inputFecha" style="display:none" onchange="cambiarFechaManual()" />
+    <button class="btn-light" onclick="document.getElementById('inputFecha').showPicker ? document.getElementById('inputFecha').showPicker() : document.getElementById('inputFecha').click()">Cambiar fecha</button>
+  </div>
+
+  <p class="hint">
+    Pulsa el botón superior y habla. Después la aplicación leerá lo entendido y esperará tu respuesta hablada: <strong>«sí»</strong> o <strong>«no»</strong>.
+  </p>
+  <div class="state-line" id="estadoLinea">Preparado para anotar.</div>
+
+  <hr />
+
+  <div class="section-title">Nota independiente</div>
+  <textarea id="campoNota" class="box" style="min-height:72px" placeholder="También puedes escribir o dictar aquí una nota rápida..." onchange="guardarNotaManual()"></textarea>
+  <p class="hint">La nota se guarda automáticamente en este teléfono.</p>
+
+  <hr />
+
+  <div class="counters">
+    <span>Apuntes pendientes: <strong id="cntApuntes">0</strong></span>
+    <span>Notas pendientes: <strong id="cntNotas">0</strong></span>
+  </div>
+
+  <button class="btn-primary" onclick="enviarAlPC()">Enviar apuntes al PC</button>
+  <button class="btn-secondary" onclick="abrirAjustes()">Vincular con el PC</button>
+  <div class="footer-note">Los apuntes permanecen en este móvil hasta que pulses «Enviar apuntes al PC».</div>
+
+  <div class="pending-list" id="listaPendientes"></div>
+
+  <div class="modal-bg" id="modalAjustes">
+    <div class="modal">
+      <h3>Configuración del teléfono</h3>
+      <label>¿Qué teléfono es este?</label>
+      <select id="cfgDispositivo">
+        <option value="IPHONE_USUARIO|iPhone principal">iPhone (Principal)</option>
+        <option value="ANDROID_MUJER|Móvil de mi mujer">Android (Mi mujer)</option>
+      </select>
+
+      <label>Dirección del PC (ej. http://192.168.1.50:8765)</label>
+      <input type="url" id="cfgUrlPc" placeholder="Opcional si envías por archivo/WhatsApp" />
+
+      <label>Pausa de silencio para cortar (segundos)</label>
+      <select id="cfgSilencio">
+        <option value="1800">1,8 segundos (rápido)</option>
+        <option value="2300" selected>2,3 segundos (recomendado)</option>
+        <option value="3200">3,2 segundos (pausado)</option>
+      </select>
+
+      <div class="modal-actions">
+        <button class="btn-light" onclick="cerrarAjustes()">Cancelar</button>
+        <button class="btn-primary" style="width:auto;padding:10px 18px;margin:0" onclick="guardarAjustes()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = "libro_hogar_movil_v1";
+  let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+    dispositivo_id: "IPHONE_USUARIO",
+    dispositivo_nombre: "iPhone principal",
+    url_pc: "",
+    silencio_ms: 2300,
+    apuntes: [],
+    notas: []
+  };
+
+  let fechaSeleccionada = new Date().toISOString().slice(0, 10);
+  let recognition = null;
+  let silenceTimer = null;
+  let fase = "IDLE";
+  let borradorActual = null;
+  let textoAcumulado = "";
+
+  function guardarStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    actualizarUI();
+  }
+
+  function formatearFechaES(iso) {
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function actualizarUI() {
+    document.getElementById("fechaTexto").textContent = formatearFechaES(fechaSeleccionada);
+    document.getElementById("inputFecha").value = fechaSeleccionada;
+    document.getElementById("cntApuntes").textContent = estado.apuntes.length;
+    document.getElementById("cntNotas").textContent = estado.notas.length;
+
+    const dot = document.getElementById("pcDot");
+    const st = document.getElementById("pcStatusText");
+    if (estado.url_pc) {
+      dot.classList.add("ok");
+      st.textContent = `Vinculado (${estado.dispositivo_nombre})`;
+    } else {
+      dot.classList.remove("ok");
+      st.textContent = `Modo local · ${estado.dispositivo_nombre}`;
+    }
+
+    const cont = document.getElementById("listaPendientes");
+    cont.innerHTML = "";
+    estado.apuntes.forEach((a, idx) => {
+      const div = document.createElement("div");
+      div.className = "item-card";
+      div.innerHTML = `<span><strong>${a.tipo}:</strong> ${a.concepto} · <strong>${(a.importe_centimos/100).toFixed(2)} €</strong> <small>(${formatearFechaES(a.fecha_gasto)})</small></span>
+                       <button class="item-del" onclick="borrarApunte(${idx})">&#10005;</button>`;
+      cont.appendChild(div);
+    });
+    estado.notas.forEach((n, idx) => {
+      const div = document.createElement("div");
+      div.className = "item-card";
+      div.innerHTML = `<span><strong>NOTA:</strong> ${n.texto}</span>
+                       <button class="item-del" onclick="borrarNota(${idx})">&#10005;</button>`;
+      cont.appendChild(div);
+    });
+  }
+
+  function cambiarFechaManual() {
+    const val = document.getElementById("inputFecha").value;
+    if (val) {
+      fechaSeleccionada = val;
+      actualizarUI();
+    }
+  }
+
+  function borrarApunte(i) { estado.apuntes.splice(i, 1); guardarStorage(); }
+  function borrarNota(i) { estado.notas.splice(i, 1); guardarStorage(); }
+
+  function guardarNotaManual() {
+    const txt = document.getElementById("campoNota").value.trim();
+    if (!txt) return;
+    estado.notas.push({
+      nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      dispositivo_id: estado.dispositivo_id,
+      texto: txt,
+      fecha_recepcion: new Date().toISOString()
+    });
+    document.getElementById("campoNota").value = "";
+    guardarStorage();
+    setEstado("Nota guardada en el teléfono.");
+  }
+
+  function setEstado(msg) {
+    document.getElementById("estadoLinea").textContent = msg;
+  }
+
+  function setBotonVoz(modo, titulo, sub) {
+    const btn = document.getElementById("btnVoz");
+    btn.className = "voice-hero " + modo;
+    document.getElementById("btnVozTitulo").textContent = titulo;
+    document.getElementById("btnVozSub").textContent = sub;
+  }
+
+  function analizarDictado(textoRaw) {
+    const limpio = textoRaw.trim();
+    const lower = limpio.toLowerCase();
+    const esNotaExplicita = /^nota[\s:,-]/i.test(limpio);
+
+    let textoNum = lower.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2");
+    const matchImporte = textoNum.match(/(\d+(?:[.,]\d{1,2})?)/);
+
+    if (esNotaExplicita || !matchImporte) {
+      const textoNota = limpio.replace(/^nota[\s:,-]*/i, "").trim();
+      return {
+        clase: "NOTA",
+        texto: textoNota.charAt(0).toUpperCase() + textoNota.slice(1)
+      };
+    }
+
+    const importeFloat = parseFloat(matchImporte[1].replace(",", "."));
+    const centimos = Math.round(importeFloat * 100);
+
+    const esIngreso = /(ingreso|devoluci[oó]n|n[oó]mina|pensi[oó]n|sueldo|cobro)/i.test(lower);
+    const tipo = esIngreso ? "INGRESO" : "GASTO";
+
+    let concepto = limpio
+      .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, "")
+      .replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)?/gi, "")
+      .replace(/(gasto|ingreso|de|en|por)/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!concepto) concepto = esIngreso ? "INGRESO VARIOS" : "GASTO VARIOS";
+    concepto = concepto.charAt(0).toUpperCase() + concepto.slice(1);
+
+    return {
+      clase: "APUNTE",
+      tipo,
+      concepto,
+      importe_centimos: centimos,
+      importe_euros: (centimos / 100).toFixed(2).replace(".", ",")
+    };
+  }
+
+  function iniciarFlujoVoz() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Este navegador no soporta dictado directo. En iPhone usa Safari y en Android usa Chrome.");
+      return;
+    }
+
+    if (fase !== "IDLE") {
+      detenerTodo();
+      return;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    empezarEscuchaDictado();
+  }
+
+  function empezarEscuchaDictado() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRec();
+    recognition.lang = "es-ES";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+
+    fase = "DICTANDO";
+    textoAcumulado = "";
+    document.getElementById("campoTexto").value = "";
+    setBotonVoz("listening", "ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
+    setEstado("Escuchando tu voz...");
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      let finalStr = "";
+      for (let i = 0; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          finalStr += event.results[i][0].transcript + " ";
+        } else {
+          interim += event.results[i][0].transcript;
+        }
+      }
+      textoAcumulado = (finalStr + interim).trim();
+      document.getElementById("campoTexto").value = textoAcumulado;
+
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        if (fase === "DICTANDO") {
+          recognition.stop();
+        }
+      }, estado.silencio_ms);
+    };
+
+    recognition.onerror = (e) => {
+      clearTimeout(silenceTimer);
+      if (e.error === "no-speech") {
+        setEstado("No te he oído. Pulsa para intentar de nuevo.");
+      } else {
+        setEstado("Aviso micrófono: " + e.error);
+      }
+      resetBoton();
+    };
+
+    recognition.onend = () => {
+      clearTimeout(silenceTimer);
+      if (fase !== "DICTANDO") return;
+      if (!textoAcumulado) {
+        setEstado("No se captó texto. Pulsa para hablar.");
+        resetBoton();
+        return;
+      }
+      procesarYConfirmar(textoAcumulado);
+    };
+
+    recognition.start();
+  }
+
+  function procesarYConfirmar(texto) {
+    borradorActual = analizarDictado(texto);
+    let frasePregunta = "";
+
+    if (borradorActual.clase === "NOTA") {
+      frasePregunta = `He entendido nota: ${borradorActual.texto}. ¿La guardo?`;
+      setEstado(`Nota detectada: "${borradorActual.texto}" — Responde SÍ o NO`);
+    } else {
+      const etiqueta = borradorActual.tipo === "INGRESO" ? "ingreso" : "gasto";
+      frasePregunta = `He entendido ${etiqueta}: ${borradorActual.concepto}, ${borradorActual.importe_euros} euros. ¿Lo guardo?`;
+      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Responde SÍ o NO`);
+    }
+
+    fase = "HABLANDO";
+    setBotonVoz("speaking", "LEYENDO APUNTE…", "Espera a que termine para responder");
+
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(frasePregunta);
+      u.lang = "es-ES";
+      u.rate = 1.05;
+      u.onend = () => escucharConfirmacion();
+      u.onerror = () => escucharConfirmacion();
+      window.speechSynthesis.speak(u);
+    } else {
+      escucharConfirmacion();
+    }
+  }
+
+  function escucharConfirmacion() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRec();
+    recognition.lang = "es-ES";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    fase = "CONFIRMANDO";
+    setBotonVoz("confirming", "DI «SÍ» O «NO»", "Esperando tu confirmación hablada...");
+
+    let respondido = false;
+    const timeoutConfirm = setTimeout(() => {
+      if (!respondido && fase === "CONFIRMANDO") {
+        recognition.stop();
+        setEstado("Tiempo agotado. Pulsa para confirmar o repetir.");
+        resetBoton();
+      }
+    }, 6000);
+
+    recognition.onresult = (event) => {
+      respondido = true;
+      clearTimeout(timeoutConfirm);
+      const resp = event.results[0][0].transcript.toLowerCase().trim();
+
+      if (/(s[ií]|vale|correcto|guardar|claro|ok|afirmativo)/.test(resp)) {
+        confirmarGuardado();
+      } else if (/(no|mal|repetir|borrar|cancelar|negativo)/.test(resp)) {
+        hablarRapido("De acuerdo, repite el apunte.", () => empezarEscuchaDictado());
+      } else {
+        setEstado(`No entendí "${resp}". Pulsa y di Sí o No.`);
+        resetBoton();
+      }
+    };
+
+    recognition.onerror = () => {
+      clearTimeout(timeoutConfirm);
+      setEstado("No oí tu respuesta. Pulsa para intentarlo.");
+      resetBoton();
+    };
+
+    recognition.start();
+  }
+
+  function confirmarGuardado() {
+    if (!borradorActual) return;
+    const ahoraISO = new Date().toISOString();
+
+    if (borradorActual.clase === "NOTA") {
+      estado.notas.push({
+        nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        dispositivo_id: estado.dispositivo_id,
+        texto: borradorActual.texto,
+        fecha_recepcion: ahoraISO
+      });
+    } else {
+      estado.apuntes.push({
+        apunte_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        dispositivo_id: estado.dispositivo_id,
+        concepto: borradorActual.concepto,
+        importe_centimos: borradorActual.importe_centimos,
+        fecha_gasto: fechaSeleccionada,
+        tipo: borradorActual.tipo,
+        fecha_recepcion: ahoraISO
+      });
+    }
+
+    guardarStorage();
+    document.getElementById("campoTexto").value = "";
+    borradorActual = null;
+    setEstado("Guardado correctamente en el teléfono.");
+    hablarRapido("Guardado.", () => resetBoton());
+  }
+
+  function hablarRapido(texto, callback) {
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-ES";
+      u.onend = () => { if (callback) callback(); };
+      u.onerror = () => { if (callback) callback(); };
+      window.speechSynthesis.speak(u);
+    } else if (callback) {
+      callback();
+    }
+  }
+
+  function detenerTodo() {
+    clearTimeout(silenceTimer);
+    if (recognition) { try { recognition.abort(); } catch (e) {} }
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
+    resetBoton();
+    setEstado("Detenido.");
+  }
+
+  function resetBoton() {
+    fase = "IDLE";
+    setBotonVoz("idle", "PULSAR Y HABLAR", "Di ej: «Frutería 18 euros» o «Nota revisar recibo»");
+  }
+
+  async function enviarAlPC() {
+    if (estado.apuntes.length === 0 && estado.notas.length === 0) {
+      alert("No hay apuntes ni notas pendientes para enviar.");
+      return;
+    }
+
+    const paquete = {
+      dispositivo: {
+        dispositivo_id: estado.dispositivo_id,
+        nombre: estado.dispositivo_nombre
+      },
+      enviado_en: new Date().toISOString(),
+      apuntes: estado.apuntes,
+      notas: estado.notas
+    };
+
+    if (estado.url_pc) {
+      try {
+        setEstado("Enviando al PC...");
+        const resp = await fetch(estado.url_pc.replace(/\/$/, "") + "/recibir", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(paquete)
+        });
+        if (!resp.ok) throw new Error("Error HTTP " + resp.status);
+        estado.apuntes = [];
+        estado.notas = [];
+        guardarStorage();
+        setEstado("Enviado al Receptor del PC y lista vaciada.");
+        alert("¡Enviado correctamente a tu bandeja del PC!");
+        return;
+      } catch (err) {
+        if (!confirm("No se pudo conectar directamente con el PC (¿está encendido el receptor?).\n\n¿Quieres compartir/descargar el archivo para mandarlo manualmente?")) {
+          return;
+        }
+      }
+    }
+
+    const jsonStr = JSON.stringify(paquete, null, 2);
+    const file = new File([jsonStr], `libro_hogar_${estado.dispositivo_id}_${Date.now()}.json`, { type: "application/json" });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: "Apuntes Libro del Hogar",
+          files: [file]
+        });
+        if (confirm("¿Se ha enviado correctamente? Pulsa Aceptar para vaciar los pendientes de este móvil.")) {
+          estado.apuntes = [];
+          estado.notas = [];
+          guardarStorage();
+        }
+        return;
+      } catch (e) {}
+    }
+
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    if (confirm("Archivo descargado. ¿Vaciar la lista pendiente del móvil?")) {
+      estado.apuntes = [];
+      estado.notas = [];
+      guardarStorage();
+    }
+  }
+
+  function abrirAjustes() {
+    document.getElementById("cfgDispositivo").value = `${estado.dispositivo_id}|${estado.dispositivo_nombre}`;
+    document.getElementById("cfgUrlPc").value = estado.url_pc || "";
+    document.getElementById("cfgSilencio").value = String(estado.silencio_ms || 2300);
+    document.getElementById("modalAjustes").style.display = "flex";
+  }
+  function cerrarAjustes() {
+    document.getElementById("modalAjustes").style.display = "none";
+  }
+  function guardarAjustes() {
+    const [id, nombre] = document.getElementById("cfgDispositivo").value.split("|");
+    estado.dispositivo_id = id;
+    estado.dispositivo_nombre = nombre;
+    estado.url_pc = document.getElementById("cfgUrlPc").value.trim();
+    estado.silencio_ms = parseInt(document.getElementById("cfgSilencio").value, 10);
+    guardarStorage();
+    cerrarAjustes();
+  }
+
+  actualizarUI();
+</script>
+</body>
+</html>
