@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
   <title>Libro del Hogar</title>
   <style>
     :root {
@@ -97,7 +98,7 @@
     .voice-hero.listening { background: var(--red); animation: pulse 1.3s infinite; }
     .voice-hero.speaking { background: var(--blue); }
     .voice-hero.confirming { background: var(--amber); }
-    .voice-hero small { font-size: 13px; font-weight: 400; opacity: 0.92; }
+    .voice-hero small { font-size: 13px; font-weight: 400; opacity: 0.9; }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
       70% { box-shadow: 0 0 0 14px rgba(185, 28, 28, 0); }
@@ -111,10 +112,10 @@
     }
     .confirm-bar button {
       flex: 1;
+      padding: 14px 10px;
       border: none;
-      border-radius: 14px;
-      padding: 16px 10px;
-      font-size: 17px;
+      border-radius: 12px;
+      font-size: 16px;
       font-weight: 800;
       color: #fff;
       cursor: pointer;
@@ -130,7 +131,7 @@
     }
     .box {
       width: 100%;
-      min-height: 92px;
+      min-height: 88px;
       background: var(--card);
       border: 1.5px solid var(--border);
       border-radius: 12px;
@@ -170,9 +171,9 @@
       font-weight: 600;
       color: var(--navy);
       background: #E0F2FE;
-      border-left: 4px solid var(--blue);
+      border: 1px solid #BAE6FD;
+      border-radius: 10px;
       padding: 10px 12px;
-      border-radius: 8px;
       margin: 8px 0 14px;
     }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
@@ -183,8 +184,65 @@
       font-size: 15px;
       font-weight: 600;
       color: var(--navy);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
+    .pending-section {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .pending-header {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pending-empty {
+      font-size: 13.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 8px 0;
+    }
+    .pending-list { display: flex; flex-direction: column; gap: 8px; }
+    .item-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .item-info { display: flex; flex-direction: column; gap: 2px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
+    .badge-gasto { background: #FEE2E2; color: #991B1B; }
+    .badge-ingreso { background: #DCFCE7; color: #166534; }
+    .badge-nota { background: #FEF3C7; color: #92400E; }
+    .item-del {
+      background: #FEE2E2;
+      color: var(--red);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
     .btn-primary {
       width: 100%;
       background: var(--navy);
@@ -213,27 +271,6 @@
       font-size: 13px;
       color: var(--muted);
       margin-top: 10px;
-    }
-
-    .pending-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .item-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-    }
-    .item-del {
-      background: #FEE2E2;
-      color: var(--red);
-      border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-weight: 700;
-      cursor: pointer;
     }
 
     .modal-bg {
@@ -268,7 +305,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:700;color:#1C7ED6">v1.4-fix</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:700;color:#1C7ED6">v1.5-fix</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -282,8 +319,8 @@
   </button>
 
   <div class="confirm-bar" id="barraConfirmar">
-    <button class="btn-yes" onclick="confirmarManual()">✅ SÍ, GUARDAR</button>
-    <button class="btn-no" onclick="repetirManual()">❌ NO, REPETIR</button>
+    <button class="btn-yes" onclick="confirmarGuardado()">✅ SÍ, GUARDAR</button>
+    <button class="btn-no" onclick="rechazarYRepetir()">❌ NO, REPETIR</button>
   </div>
 
   <div class="section-title">Anotar un gasto o ingreso</div>
@@ -295,29 +332,28 @@
     <button class="btn-light" onclick="document.getElementById('inputFecha').showPicker ? document.getElementById('inputFecha').showPicker() : document.getElementById('inputFecha').click()">Cambiar fecha</button>
   </div>
 
-  <p class="hint">
-    Pulsa el botón superior y habla. Después la aplicación leerá lo entendido y esperará tu respuesta hablada: <strong>«sí»</strong> o <strong>«no»</strong>.
-  </p>
   <div class="state-line" id="estadoLinea">Preparado para anotar.</div>
 
-  <hr />
-
-  <div class="section-title">Nota independiente</div>
-  <textarea id="campoNota" class="box" style="min-height:72px" placeholder="También puedes escribir o dictar aquí una nota rápida..." onchange="guardarNotaManual()"></textarea>
-  <p class="hint">La nota se guarda automáticamente en este teléfono.</p>
-
-  <hr />
-
-  <div class="counters">
-    <span>Apuntes pendientes: <strong id="cntApuntes">0</strong></span>
-    <span>Notas pendientes: <strong id="cntNotas">0</strong></span>
+  <div class="pending-section">
+    <div class="pending-header">
+      <span>📋 Relación de pendientes en este móvil</span>
+      <span id="totalBadge" style="font-size:13px;color:#1C7ED6">0 elementos</span>
+    </div>
+    <div class="counters">
+      <span>Apuntes: <strong id="cntApuntes">0</strong></span>
+      <span>Notas: <strong id="cntNotas">0</strong></span>
+    </div>
+    <div class="pending-list" id="listaPendientes"></div>
   </div>
+
+  <div class="section-title">Nota independiente rápida</div>
+  <textarea id="campoNota" class="box" style="min-height:68px" placeholder="Escribe aquí una nota rápida (se guarda al salir del recuadro)..." onchange="guardarNotaManual()"></textarea>
+
+  <hr />
 
   <button class="btn-primary" onclick="enviarAlPC()">Enviar apuntes al PC</button>
   <button class="btn-secondary" onclick="abrirAjustes()">Vincular con el PC</button>
-  <div class="footer-note">Los apuntes permanecen en este móvil hasta que pulses «Enviar apuntes al PC».</div>
-
-  <div class="pending-list" id="listaPendientes"></div>
+  <div class="footer-note">Los apuntes permanecen guardados aquí hasta que pulses «Enviar apuntes al PC».</div>
 
   <div class="modal-bg" id="modalAjustes">
     <div class="modal">
@@ -362,6 +398,7 @@
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
+  let ultimoTextoEnVivo = "";
 
   function generarId() {
     return "id_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
@@ -382,6 +419,8 @@
     document.getElementById("inputFecha").value = fechaSeleccionada;
     document.getElementById("cntApuntes").textContent = estado.apuntes.length;
     document.getElementById("cntNotas").textContent = estado.notas.length;
+    const total = estado.apuntes.length + estado.notas.length;
+    document.getElementById("totalBadge").textContent = total === 1 ? "1 elemento" : `${total} elementos`;
 
     const dot = document.getElementById("pcDot");
     const st = document.getElementById("pcStatusText");
@@ -395,18 +434,34 @@
 
     const cont = document.getElementById("listaPendientes");
     cont.innerHTML = "";
+
+    if (total === 0) {
+      cont.innerHTML = `<div class="pending-empty">Aún no hay apuntes ni notas guardadas.</div>`;
+      return;
+    }
+
     estado.apuntes.forEach((a, idx) => {
       const div = document.createElement("div");
       div.className = "item-card";
-      div.innerHTML = `<span><strong>${a.tipo}:</strong> ${a.concepto} · <strong>${(a.importe_centimos/100).toFixed(2)} €</strong> <small>(${formatearFechaES(a.fecha_gasto)})</small></span>
-                       <button class="item-del" onclick="borrarApunte(${idx})">✕</button>`;
+      const badgeCls = a.tipo === "INGRESO" ? "badge-ingreso" : "badge-gasto";
+      div.innerHTML = `
+        <div class="item-info">
+          <div><span class="badge ${badgeCls}">${a.tipo}</span> <strong>${a.concepto}</strong></div>
+          <div style="color:#475569;font-size:13px">Importe: <strong>${(a.importe_centimos/100).toFixed(2).replace(".", ",")} €</strong> · Fecha: ${formatearFechaES(a.fecha_gasto)}</div>
+        </div>
+        <button class="item-del" onclick="borrarApunte(${idx})" title="Borrar">✕</button>`;
       cont.appendChild(div);
     });
+
     estado.notas.forEach((n, idx) => {
       const div = document.createElement("div");
       div.className = "item-card";
-      div.innerHTML = `<span><strong>NOTA:</strong> ${n.texto}</span>
-                       <button class="item-del" onclick="borrarNota(${idx})">✕</button>`;
+      div.innerHTML = `
+        <div class="item-info">
+          <div><span class="badge badge-nota">NOTA</span> <strong>${n.texto}</strong></div>
+          <div style="color:#475569;font-size:12px">Guardada para comprobar en PC</div>
+        </div>
+        <button class="item-del" onclick="borrarNota(${idx})" title="Borrar">✕</button>`;
       cont.appendChild(div);
     });
   }
@@ -433,7 +488,7 @@
     });
     document.getElementById("campoNota").value = "";
     guardarStorage();
-    setEstado("Nota guardada en el teléfono.");
+    setEstado("✓ Nota guardada en la relación de pendientes.");
   }
 
   function setEstado(msg) {
@@ -451,19 +506,21 @@
     document.getElementById("barraConfirmar").style.display = visible ? "flex" : "none";
   }
 
-  function palabrasANumeros(txt) {
+  // --- CONVERSIÓN DE NÚMEROS EN LETRAS Y SÍMBOLO € ---
+  function convertirPalabrasANumeros(txt) {
     const mapa = {
       "cero": "0", "un": "1", "uno": "1", "una": "1", "dos": "2", "tres": "3",
       "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9",
       "diez": "10", "once": "11", "doce": "12", "trece": "13", "catorce": "14", "quince": "15",
       "dieciseis": "16", "dieciséis": "16", "diecisiete": "17", "dieciocho": "18", "diecinueve": "19",
       "veinte": "20", "veintiuno": "21", "veintidos": "22", "veintidós": "22", "veintitres": "23",
-      "veintitrés": "23", "veinticuatro": "24", "veinticinco": "25", "treinta": "30",
-      "cuarenta": "40", "cincuenta": "50", "sesenta": "60", "setenta": "70", "ochenta": "80",
-      "noventa": "90", "cien": "100", "ciento": "100"
+      "veintitrés": "23", "veinticuatro": "24", "veinticinco": "25", "veintiseis": "26",
+      "veintiséis": "26", "veintisiete": "27", "veintiocho": "28", "veintinueve": "29",
+      "treinta": "30", "cuarenta": "40", "cincuenta": "50", "sesenta": "60",
+      "setenta": "70", "ochenta": "80", "noventa": "90", "cien": "100", "ciento": "100"
     };
     let res = txt.replace(/(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)\s+y\s+(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)/gi, (_, d, u) => {
-      return String(parseInt(mapa[d.toLowerCase()], 10) + parseInt(mapa[u.toLowerCase()], 10));
+      return String(parseInt(mapa[d.toLowerCase()]) + parseInt(mapa[u.toLowerCase()]));
     });
     res = res.replace(/([a-záéíóú]+)/gi, (pal) => {
       const k = pal.toLowerCase();
@@ -473,21 +530,19 @@
   }
 
   function formatearVisualConEuro(txt) {
-    let t = palabrasANumeros(txt);
+    let t = convertirPalabrasANumeros(txt);
     t = t.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, (_, e, c) => `${e},${c.padStart(2, "0")} €`);
-    t = t.replace(/(\d+)\s+con\s+(\d{1,2})/gi, (_, e, c) => `${e},${c.padStart(2, "0")} €`);
-    t = t.replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)/gi, (_, num) => `${num.replace(".", ",")} €`);
+    t = t.replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)/gi, (_, n) => `${n.replace(".", ",")} €`);
     return t;
   }
 
   function analizarDictado(textoRaw) {
-    const limpio = palabrasANumeros(textoRaw.trim());
+    const limpio = convertirPalabrasANumeros(textoRaw.trim());
     const lower = limpio.toLowerCase();
     const esNotaExplicita = /^nota[\s:,-]/i.test(limpio);
 
-    let textoNum = lower
-      .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2")
-      .replace(/(\d+)\s+con\s+(\d{1,2})/g, "$1.$2");
+    let textoNum = lower.replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/g, "$1.$2");
+    textoNum = textoNum.replace(/(\d+)\s+con\s+(\d{1,2})/g, "$1.$2");
     const matchImporte = textoNum.match(/(\d+(?:[.,]\d{1,2})?)/);
 
     if (esNotaExplicita || !matchImporte) {
@@ -505,7 +560,7 @@
 
     let concepto = limpio
       .replace(/(\d+)\s*(?:euros?|€)\s*(?:con\s*)?(\d{1,2})/gi, "")
-      .replace(/(\d+)\s+con\s+(\d{1,2})/gi, "")
+      .replace(/(\d+)\s+con\s+(\d{1,2})/gi, "")
       .replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)?/gi, "")
       .replace(/(gasto|ingreso|de|en|por)/gi, " ")
       .replace(/\s+/g, " ")
@@ -523,6 +578,29 @@
     };
   }
 
+  // --- DETECTOR INFALIBLE DE SÍ / NO ---
+  function evaluarRespuestaSiNo(texto) {
+    const limpio = texto
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[.,;:!?¿¡"']/g, " ")
+      .trim();
+
+    if (!limpio) return null;
+    const palabras = limpio.split(/\s+/);
+
+    const positivas = ["si", "vale", "ok", "okay", "claro", "correcto", "guardar", "guarda", "afirmativo", "eso", "perfecto", "venga", "adelante", "exacto"];
+    const negativas = ["no", "mal", "repetir", "repite", "borrar", "borra", "cancelar", "negativo", "incorrecto", "error"];
+
+    for (const p of palabras) {
+      if (positivas.includes(p)) return "SI";
+      if (negativas.includes(p)) return "NO";
+    }
+    return null;
+  }
+
+  // --- FLUJO DE VOZ (1 SOLA SESIÓN CONTINUA PARA QUE NO SE BLOQUEE EL MICRÓFONO) ---
   function iniciarFlujoVoz() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
@@ -535,8 +613,6 @@
       return;
     }
 
-    mostrarBarraConfirmar(false);
-
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const desbloqueo = new SpeechSynthesisUtterance(" ");
@@ -544,10 +620,10 @@
       window.speechSynthesis.speak(desbloqueo);
     }
 
-    empezarEscuchaDictado();
+    empezarSesionUnica();
   }
 
-  function empezarEscuchaDictado() {
+  function empezarSesionUnica() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SpeechRec();
     recognition = rec;
@@ -557,209 +633,249 @@
 
     fase = "DICTANDO";
     textoAcumulado = "";
+    ultimoTextoEnVivo = "";
     mostrarBarraConfirmar(false);
     document.getElementById("campoTexto").value = "";
     setBotonVoz("listening", "🔴 ESCUCHANDO… HABLA AHORA", "Se parará solo al callarte");
     setEstado("Escuchando tu voz...");
 
+    let indiceInicioConfirmacion = 0;
+    let timeoutConfirm = null;
+
+    const finalizarConfirmacionPorSilencio = () => {
+      if (fase !== "CONFIRMANDO") return;
+      setEstado("No entendí la respuesta. Pulsa SÍ o NO arriba, o toca para repetir.");
+      resetBoton();
+    };
+
     rec.onresult = (event) => {
-      if (fase !== "DICTANDO") return;
-      let interim = "";
-      let finalStr = "";
-      for (let i = 0; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          finalStr += event.results[i][0].transcript + " ";
-        } else {
-          interim += event.results[i][0].transcript;
+      // MODO 1: DICTANDO EL APUNTE
+      if (fase === "DICTANDO") {
+        let interim = "";
+        let finalStr = "";
+        for (let i = 0; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalStr += event.results[i][0].transcript + " ";
+          } else {
+            interim += event.results[i][0].transcript;
+          }
+        }
+        ultimoTextoEnVivo = (finalStr + interim).trim();
+        textoAcumulado = ultimoTextoEnVivo;
+        document.getElementById("campoTexto").value = formatearVisualConEuro(textoAcumulado);
+
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => {
+          if (fase === "DICTANDO" && textoAcumulado) {
+            indiceInicioConfirmacion = event.results.length;
+            pasarALeerYConfirmar(textoAcumulado, () => {
+              // Al terminar de leer, activamos la escucha de Sí/No sobre la MISMA sesión abierta
+              if (fase !== "HABLANDO") return;
+              fase = "CONFIRMANDO";
+              setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "El micrófono ya te está escuchando...");
+              clearTimeout(timeoutConfirm);
+              timeoutConfirm = setTimeout(finalizarConfirmacionPorSilencio, 8000);
+            });
+          }
+        }, estado.silencio_ms);
+        return;
+      }
+
+      // MODO 2: IGNORAR LO QUE SE OIGA MIENTRAS EL MÓVIL LEE EN VOZ ALTA
+      if (fase === "HABLANDO") {
+        indiceInicioConfirmacion = event.results.length;
+        return;
+      }
+
+      // MODO 3: ESCUCHANDO «SÍ» O «NO» EN TIEMPO REAL
+      if (fase === "CONFIRMANDO") {
+        let fragmentoConfirm = "";
+        for (let i = indiceInicioConfirmacion; i < event.results.length; i++) {
+          fragmentoConfirm += event.results[i][0].transcript + " ";
+        }
+        fragmentoConfirm = fragmentoConfirm.trim();
+        if (!fragmentoConfirm) return;
+
+        setEstado(`Oído: "${fragmentoConfirm}"`);
+        const decision = evaluarRespuestaSiNo(fragmentoConfirm);
+
+        if (decision === "SI") {
+          clearTimeout(timeoutConfirm);
+          cerrarMicrofonoSilencioso();
+          confirmarGuardado();
+        } else if (decision === "NO") {
+          clearTimeout(timeoutConfirm);
+          cerrarMicrofonoSilencioso();
+          rechazarYRepetir();
         }
       }
-      textoAcumulado = (finalStr + interim).trim();
-      document.getElementById("campoTexto").value = formatearVisualConEuro(textoAcumulado);
-
-      clearTimeout(silenceTimer);
-      silenceTimer = setTimeout(() => {
-        if (fase === "DICTANDO") {
-          try { rec.stop(); } catch (e) {}
-        }
-      }, estado.silencio_ms);
     };
 
     rec.onerror = (e) => {
       clearTimeout(silenceTimer);
+      clearTimeout(timeoutConfirm);
       recognition = null;
-      if (e.error === "no-speech") {
-        setEstado("No te he oído. Pulsa para intentar de nuevo.");
-      } else {
-        setEstado("Aviso micrófono: " + e.error);
+      if (fase === "DICTANDO" && ultimoTextoEnVivo) {
+        // Si Safari corta por tiempo justo tras hablar, aprovechamos lo captado
+        procesarRespaldoSinSesion(ultimoTextoEnVivo);
+        return;
       }
-      resetBoton();
+      if (fase !== "IDLE") {
+        setEstado("Aviso micrófono: " + e.error);
+        resetBoton();
+      }
     };
 
     rec.onend = () => {
       clearTimeout(silenceTimer);
+      clearTimeout(timeoutConfirm);
       recognition = null;
-      if (fase !== "DICTANDO") return;
-      if (!textoAcumulado) {
-        setEstado("No se captó texto. Pulsa para hablar.");
-        resetBoton();
+      // Si el navegador cerró el micrófono por su cuenta tras captar el dictado, pasamos a leer y confirmar
+      if (fase === "DICTANDO" && ultimoTextoEnVivo) {
+        procesarRespaldoSinSesion(ultimoTextoEnVivo);
         return;
       }
-      fase = "HABLANDO";
-      setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera a que termine para responder");
-      setTimeout(() => procesarYConfirmar(textoAcumulado), 400);
+      if (fase === "CONFIRMANDO") {
+        setEstado("Escucha finalizada. Usa los botones SÍ / NO o pulsa para hablar.");
+        resetBoton();
+      }
     };
 
     rec.start();
   }
 
-  function procesarYConfirmar(texto) {
-    if (fase !== "HABLANDO") return;
+  function cerrarMicrofonoSilencioso() {
+    clearTimeout(silenceTimer);
+    if (recognition) {
+      const r = recognition;
+      recognition = null;
+      try { r.abort(); } catch (e) {}
+    }
+  }
+
+  function pasarALeerYConfirmar(texto, alTerminarDeLeer) {
     borradorActual = analizarDictado(texto);
-    mostrarBarraConfirmar(true);
     let frasePregunta = "";
 
     if (borradorActual.clase === "NOTA") {
       frasePregunta = `He entendido nota: ${borradorActual.texto}. ¿La guardo?`;
-      setEstado(`Nota: "${borradorActual.texto}" — Di SÍ o NO (o pulsa botón)`);
+      setEstado(`Nota detectada: "${borradorActual.texto}" — Responde SÍ o NO`);
     } else {
       const etiqueta = borradorActual.tipo === "INGRESO" ? "ingreso" : "gasto";
       frasePregunta = `He entendido ${etiqueta}: ${borradorActual.concepto}, ${borradorActual.importe_euros} euros. ¿Lo guardo?`;
-      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Di SÍ o NO`);
+      setEstado(`${borradorActual.tipo}: ${borradorActual.concepto} (${borradorActual.importe_euros} €) — Responde SÍ o NO`);
     }
+
+    fase = "HABLANDO";
+    mostrarBarraConfirmar(true);
+    setBotonVoz("speaking", "🔊 LEYENDO APUNTE…", "Espera un segundo y responde «Sí» o «No»");
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       window.speechSynthesis.resume();
       const u = new SpeechSynthesisUtterance(frasePregunta);
       u.lang = "es-ES";
-      u.rate = 1.02;
+      u.rate = 1.03;
 
-      let yaPaso = false;
-      const pasarAEscuchar = () => {
-        if (yaPaso || fase !== "HABLANDO") return;
-        yaPaso = true;
+      let yaAvanzo = false;
+      const avanzar = () => {
+        if (yaAvanzo) return;
+        yaAvanzo = true;
         clearTimeout(salvavidas);
-        setTimeout(() => escucharConfirmacion(), 350);
+        if (alTerminarDeLeer) alTerminarDeLeer();
       };
 
-      const salvavidas = setTimeout(pasarAEscuchar, Math.max(3200, frasePregunta.length * 85));
-      u.onend = pasarAEscuchar;
-      u.onerror = pasarAEscuchar;
+      const salvavidas = setTimeout(avanzar, Math.max(3000, frasePregunta.length * 80));
+      u.onend = avanzar;
+      u.onerror = avanzar;
       window.speechSynthesis.speak(u);
-    } else {
-      setTimeout(() => escucharConfirmacion(), 350);
+    } else if (alTerminarDeLeer) {
+      alTerminarDeLeer();
     }
   }
 
-  function evaluarRespuesta(textoCrudo) {
-    const limpio = textoCrudo
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/[^a-z0-9\s]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (!limpio) return null;
-    if (/(si|vale|correcto|guardar|claro|ok|afirmativo|venga|hecho|exacto)/.test(limpio)) {
-      return "SI";
-    }
-    if (/(no|mal|repetir|borrar|cancelar|negativo|error)/.test(limpio)) {
-      return "NO";
-    }
-    return "OTRO:" + limpio;
+  // Respaldo si Safari cierra la sesión tras el dictado: lee y abre segundo micrófono continuo
+  function procesarRespaldoSinSesion(texto) {
+    pasarALeerYConfirmar(texto, () => {
+      if (fase !== "HABLANDO") return;
+      abrirSegundoMicrofonoContinuo();
+    });
   }
 
-  function escucharConfirmacion() {
-    if (fase !== "HABLANDO") return;
+  function abrirSegundoMicrofonoContinuo() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recConfirm = new SpeechRec();
-    recognition = recConfirm;
-    recConfirm.lang = "es-ES";
-    recConfirm.interimResults = true;
-    recConfirm.continuous = true;
+    const rec2 = new SpeechRec();
+    recognition = rec2;
+    rec2.lang = "es-ES";
+    rec2.interimResults = true;
+    rec2.continuous = true;
 
     fase = "CONFIRMANDO";
-    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Micrófono abierto esperando tu respuesta...");
+    setBotonVoz("confirming", "👂 DI «SÍ» O «NO»", "Esperando tu confirmación hablada...");
 
     let respondido = false;
     const timeoutConfirm = setTimeout(() => {
       if (!respondido && fase === "CONFIRMANDO") {
-        try { recConfirm.stop(); } catch (e) {}
-        recognition = null;
-        setEstado("Tiempo agotado. Pulsa SÍ o NO arriba, o vuelve a dictar.");
+        cerrarMicrofonoSilencioso();
+        setEstado("Tiempo agotado. Pulsa SÍ o NO arriba, o toca para repetir.");
         resetBoton();
       }
     }, 8000);
 
-    recConfirm.onresult = (event) => {
-      if (respondido || fase !== "CONFIRMANDO") return;
-      let captado = "";
+    rec2.onresult = (event) => {
+      if (fase !== "CONFIRMANDO") return;
+      let txt = "";
       for (let i = 0; i < event.results.length; i++) {
-        captado += event.results[i][0].transcript + " ";
+        txt += event.results[i][0].transcript + " ";
       }
-      const decision = evaluarRespuesta(captado);
+      txt = txt.trim();
+      if (!txt) return;
+
+      setEstado(`Oído: "${txt}"`);
+      const decision = evaluarRespuestaSiNo(txt);
       if (decision === "SI") {
         respondido = true;
         clearTimeout(timeoutConfirm);
-        try { recConfirm.stop(); } catch (e) {}
-        recognition = null;
+        cerrarMicrofonoSilencioso();
         confirmarGuardado();
       } else if (decision === "NO") {
         respondido = true;
         clearTimeout(timeoutConfirm);
-        try { recConfirm.stop(); } catch (e) {}
-        recognition = null;
-        mostrarBarraConfirmar(false);
-        hablarRapido("De acuerdo, repite el apunte.", () => empezarEscuchaDictado());
-      } else if (decision && event.results[event.results.length - 1].isFinal) {
-        setEstado(`Oído "${captado.trim()}". Di SÍ o NO (o pulsa botón).`);
+        cerrarMicrofonoSilencioso();
+        rechazarYRepetir();
       }
     };
 
-    recConfirm.onerror = (e) => {
-      if (respondido) return;
+    rec2.onerror = () => {
       clearTimeout(timeoutConfirm);
       recognition = null;
-      setEstado("Aviso micrófono (" + e.error + "). Puedes pulsar SÍ o NO arriba.");
-      resetBoton();
+      if (!respondido && fase === "CONFIRMANDO") {
+        setEstado("Usa los botones SÍ / NO de arriba o pulsa para hablar.");
+        resetBoton();
+      }
     };
 
-    recConfirm.onend = () => {
+    rec2.onend = () => {
+      clearTimeout(timeoutConfirm);
       recognition = null;
       if (!respondido && fase === "CONFIRMANDO") {
-        clearTimeout(timeoutConfirm);
-        setEstado("Escucha cerrada. Pulsa SÍ o NO arriba para guardar o repetir.");
+        setEstado("Usa los botones SÍ / NO de arriba o pulsa para hablar.");
         resetBoton();
       }
     };
 
     try {
-      recConfirm.start();
-    } catch (err) {
+      rec2.start();
+    } catch (e) {
       clearTimeout(timeoutConfirm);
       recognition = null;
-      setEstado("Usa los botones SÍ o NO de arriba para confirmar.");
+      setEstado("Usa los botones SÍ / NO de arriba para confirmar.");
       resetBoton();
     }
   }
 
-  function confirmarManual() {
-    clearTimeout(silenceTimer);
-    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
-    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
-    confirmarGuardado();
-  }
-
-  function repetirManual() {
-    clearTimeout(silenceTimer);
-    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
-    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
-    mostrarBarraConfirmar(false);
-    empezarEscuchaDictado();
-  }
-
   function confirmarGuardado() {
+    cerrarMicrofonoSilencioso();
     if (!borradorActual) return;
     const ahoraISO = new Date().toISOString();
 
@@ -783,11 +899,20 @@
     }
 
     guardarStorage();
-    mostrarBarraConfirmar(false);
     document.getElementById("campoTexto").value = "";
     borradorActual = null;
-    setEstado("✓ Guardado correctamente en el teléfono.");
+    mostrarBarraConfirmar(false);
+    setEstado("✓ Guardado en la relación de pendientes.");
     hablarRapido("Guardado.", () => resetBoton());
+  }
+
+  function rechazarYRepetir() {
+    cerrarMicrofonoSilencioso();
+    borradorActual = null;
+    document.getElementById("campoTexto").value = "";
+    mostrarBarraConfirmar(false);
+    setEstado("Borrado. Vuelve a dictar el apunte.");
+    hablarRapido("De acuerdo, repite.", () => empezarSesionUnica());
   }
 
   function hablarRapido(texto, callback) {
@@ -801,20 +926,19 @@
         if (hecho) return;
         hecho = true;
         clearTimeout(t);
-        if (callback) setTimeout(callback, 250);
+        if (callback) setTimeout(callback, 200);
       };
-      const t = setTimeout(fin, 2000);
+      const t = setTimeout(fin, 1800);
       u.onend = fin;
       u.onerror = fin;
       window.speechSynthesis.speak(u);
     } else if (callback) {
-      setTimeout(callback, 250);
+      setTimeout(callback, 200);
     }
   }
 
   function detenerTodo() {
-    clearTimeout(silenceTimer);
-    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    cerrarMicrofonoSilencioso();
     if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
     mostrarBarraConfirmar(false);
     resetBoton();
