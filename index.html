@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-title" content="Libro del Hogar" />
-  <link id="favIcon" rel="icon" type="image/png" href="apple-touch-icon.png" />
-  <link id="appleIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>Libro del Hogar</title>
   <style>
     :root {
@@ -272,7 +272,7 @@
 <body>
 
   <div class="topbar">
-    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v2.3</small></h1>
+    <h1>Libro del Hogar <small style="font-size:12px;font-weight:600;color:#1C7ED6">v2.4</small></h1>
     <button class="gear-btn" onclick="abrirAjustes()" title="Configuración">⚙️</button>
   </div>
   <div class="status-pc">
@@ -280,7 +280,7 @@
     <span id="pcStatusText">Sin vincular con el PC</span>
   </div>
 
-  <button class="voice-hero" id="btnVoz">
+  <button class="voice-hero" id="btnVoz" onclick="iniciarFlujoVoz()">
     <span id="btnVozTitulo">🎙️ PULSAR Y HABLAR</span>
     <small id="btnVozSub">Di ej: «Frutería 18 euros con 30» o «Nota revisar luz»</small>
   </button>
@@ -350,8 +350,8 @@
   </div>
 
 <script>
-  const STORAGE_KEY = "libro_hogar_movil_v23";
-  let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+  const STORAGE_KEY = "libro_hogar_movil_v24";
+  let estado = {
     dispositivo_id: "IPHONE_USUARIO",
     dispositivo_nombre: "iPhone principal",
     url_pc: "",
@@ -359,6 +359,10 @@
     apuntes: [],
     notas: []
   };
+  try {
+    const guardado = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (guardado) estado = guardado;
+  } catch (e) {}
 
   let fechaSeleccionada = new Date().toISOString().slice(0, 10);
   let recognition = null;
@@ -370,12 +374,10 @@
   let fase = "IDLE";
   let borradorActual = null;
   let textoAcumulado = "";
-  let audioCtx = null;
-
-  document.getElementById("btnVoz").addEventListener("click", iniciarFlujoVoz);
+  let vozDesbloqueada = false;
 
   function guardarStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (e) {}
     actualizarUI();
   }
 
@@ -430,7 +432,7 @@
     const txt = document.getElementById("campoNota").value.trim();
     if (!txt) return;
     estado.notas.push({
-      nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      nota_id: String(Date.now()),
       dispositivo_id: estado.dispositivo_id,
       texto: txt,
       fecha_recepcion: new Date().toISOString()
@@ -453,25 +455,6 @@
 
   function mostrarBotonesConfirmacion(ver) {
     document.getElementById("barraConfirmacion").style.display = ver ? "flex" : "none";
-  }
-
-  function emitirTono(frec, duracionMs) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = frec;
-      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duracionMs / 1000);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duracionMs / 1000);
-    } catch (e) {}
   }
 
   function formatearVisualConEuro(texto) {
@@ -568,19 +551,25 @@
       return;
     }
 
+    // 1. Arrancar micrófono primero dentro del clic
     empezarEscuchaDictado();
+
+    // 2. Desbloquear altavoz iOS silenciosamente en el mismo toque
+    if (!vozDesbloqueada && "speechSynthesis" in window) {
+      try {
+        const u0 = new SpeechSynthesisUtterance("");
+        u0.volume = 0;
+        window.speechSynthesis.speak(u0);
+        vozDesbloqueada = true;
+      } catch (e) {}
+    }
   }
 
   function empezarEscuchaDictado() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (recognition) { try { recognition.abort(); } catch (e) {} }
 
-    try {
-      recognition = new SpeechRec();
-    } catch (err) {
-      setEstado("Error al crear micrófono: " + err.message);
-      return;
-    }
+    recognition = new SpeechRec();
     recognition.lang = "es-ES";
     recognition.interimResults = true;
     recognition.continuous = true;
@@ -598,7 +587,7 @@
       if (fase === "DICTANDO" && !audioIniciado && !textoAcumulado) {
         try { recognition.abort(); } catch (e) {}
         resetBoton();
-        setEstado("⚠️ Safari no respondió al micrófono. Cierra Safari completo o pulsa el recuadro blanco para dictar con el teclado.");
+        setEstado("⚠️ Apple bloquea el micrófono en Navegación Privada o si el servicio está ocupado. Usa Safari normal (no privado) o reinicia Safari.");
       }
     }, 3500);
 
@@ -672,7 +661,7 @@
     }
   }
 
-  function reproducirVozNatural(frase, alTerminar) {
+  function hablarSistema(frase, alTerminar) {
     let terminado = false;
     const finalizar = () => {
       if (terminado) return;
@@ -681,32 +670,22 @@
       if (alTerminar) alTerminar();
     };
 
-    const tiempoMax = Math.min(5500, Math.max(2600, frase.length * 72));
+    const tiempoMax = Math.min(5000, Math.max(2500, frase.length * 70));
     speakFallbackTimer = setTimeout(finalizar, tiempoMax);
 
-    try {
-      const urlTTS = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q=${encodeURIComponent(frase)}`;
-      const audio = new Audio(urlTTS);
-      audio.onended = finalizar;
-      audio.onerror = () => {
-        if ("speechSynthesis" in window) {
-          try {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(frase);
-            u.lang = "es-ES";
-            u.onend = finalizar;
-            u.onerror = finalizar;
-            window.speechSynthesis.speak(u);
-            return;
-          } catch (e) {}
-        }
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(frase);
+        u.lang = "es-ES";
+        u.rate = 1.02;
+        u.onend = finalizar;
+        u.onerror = finalizar;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
         finalizar();
-      };
-      const promesa = audio.play();
-      if (promesa !== undefined) {
-        promesa.catch(() => audio.onerror());
       }
-    } catch (e) {
+    } else {
       finalizar();
     }
   }
@@ -730,14 +709,13 @@
 
     setTimeout(() => {
       if (fase !== "HABLANDO") return;
-      reproducirVozNatural(frasePregunta, () => {
+      hablarSistema(frasePregunta, () => {
         if (fase !== "HABLANDO") return;
-        emitirTono(780, 130);
         setTimeout(() => {
           if (fase === "HABLANDO") escucharConfirmacion();
-        }, 180);
+        }, 200);
       });
-    }, 400);
+    }, 350);
   }
 
   function escucharConfirmacion() {
@@ -814,14 +792,14 @@
 
     if (borradorActual.clase === "NOTA") {
       estado.notas.push({
-        nota_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        nota_id: String(Date.now()),
         dispositivo_id: estado.dispositivo_id,
         texto: borradorActual.texto,
         fecha_recepcion: ahoraISO
       });
     } else {
       estado.apuntes.push({
-        apunte_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        apunte_id: String(Date.now()),
         dispositivo_id: estado.dispositivo_id,
         concepto: borradorActual.concepto,
         importe_centimos: borradorActual.importe_centimos,
@@ -835,8 +813,7 @@
     document.getElementById("campoTexto").value = "";
     borradorActual = null;
     setEstado("✓ Guardado correctamente en el teléfono.");
-    emitirTono(880, 160);
-    reproducirVozNatural("Guardado.", () => resetBoton());
+    hablarSistema("Guardado.", () => resetBoton());
   }
 
   function detenerTodo() {
